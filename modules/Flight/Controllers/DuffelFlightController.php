@@ -4,9 +4,11 @@ namespace Modules\Flight\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Validator;
 use Carbon\Carbon;
 use Modules\Booking\Models\Booking;
 use Modules\Flight\Services\DuffelBookingService;
@@ -27,8 +29,11 @@ class DuffelFlightController extends Controller
         $this->bookings = $bookings;
     }
 
-    public function index()
+    public function index(Request $request)
     {
+        $searchInput = array_filter($request->only([
+            'origin', 'destination', 'departure_date', 'return_date', 'adults', 'children', 'infants', 'cabin_class', 'stops', 'checked_bag',
+        ]), 'is_string');
         return view('Flight::frontend.duffel.search', [
             'testMode' => true,
             'popularDestinations' => [
@@ -39,6 +44,7 @@ class DuffelFlightController extends Controller
                 ['code' => 'CDG', 'name' => 'Paris'],
             ],
             'results' => null,
+            'searchInput' => $searchInput,
         ]);
     }
 
@@ -59,7 +65,15 @@ class DuffelFlightController extends Controller
 
     public function search(Request $request)
     {
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
+            'stops' => ['nullable', 'in:any,0,1,2'],
+            'checked_bag' => ['nullable', 'boolean'],
+            'airline' => ['nullable', 'regex:/^[A-Z0-9]{2}$/'],
+            'departure_period' => ['nullable', 'in:any,morning,afternoon,evening,night'],
+            'min_price' => ['nullable', 'numeric', 'min:0'],
+            'max_price' => ['nullable', 'numeric', 'min:0'],
+            'sort' => ['nullable', 'in:cheapest,highest,fastest'],
+            'page' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'origin' => ['required', 'regex:/^[A-Z]{3}$/'],
             'destination' => ['required', 'regex:/^[A-Z]{3}$/', 'different:origin'],
             'departure_date' => ['required', 'date', 'after_or_equal:today'],
@@ -69,11 +83,18 @@ class DuffelFlightController extends Controller
             'infants' => ['nullable', 'integer', 'min:0', 'max:8'],
             'cabin_class' => ['required', 'in:economy,premium_economy,business,first'],
         ]);
+        if ($validator->fails()) {
+            return redirect()->route('flight.search')->withInput()->withErrors($validator);
+        }
+        $validated = $validator->validated();
+        if ($request->isMethod('post')) {
+            return redirect()->route('flight.duffel.results', $validated, 303);
+        }
         $adults = (int) $validated['adults'];
         $children = (int) ($validated['children'] ?? 0);
         $infants = (int) ($validated['infants'] ?? 0);
         if ($adults + $children + $infants > 9 || $infants > $adults) {
-            return back()->withInput()->withErrors(['adults' => __('Duffel allows up to 9 passengers and one infant per adult.')]);
+            return redirect()->route('flight.search')->withInput()->withErrors(['adults' => __('Duffel allows up to 9 passengers and one infant per adult.')]);
         }
 
         $slices = [[
@@ -104,9 +125,12 @@ class DuffelFlightController extends Controller
             $rows = [];
             foreach ($offers as $offer) {
                 try {
+                    if (empty($offer['id']) || empty($offer['expires_at']) || Carbon::parse($offer['expires_at'])->isPast()) {
+                        continue;
+                    }
                     $offer['konekta_price'] = $this->pricing->quote($offer);
                     $offer['konekta_summary'] = $this->pricing->summary($offer);
-                    $rows[] = $offer;
+                    $rows[$offer['id']] = $offer;
                 } catch (\Throwable $e) {
                     continue;
                 }
@@ -143,18 +167,32 @@ class DuffelFlightController extends Controller
                     }));
                 }
             }
-            $maxPrice = (float) $request->input('max_price', 0);
-            if ($maxPrice > 0) $rows = array_values(array_filter($rows, function ($offer) use ($maxPrice) { return $offer['konekta_price']['selling_aoa'] <= $maxPrice; }));
-            $sort = $request->input('sort', 'cheapest');
-            usort($rows, function ($a, $b) use ($sort) {
-                if ($sort === 'fastest') return $this->pricing->minutes($a['total_duration'] ?? null) <=> $this->pricing->minutes($b['total_duration'] ?? null);
-                return $a['konekta_price']['selling_aoa'] <=> $b['konekta_price']['selling_aoa'];
+            if ($request->boolean('checked_bag')) {
+                $rows = array_filter($rows, fn ($offer) => $offer['konekta_summary']['checked_bag_included']);
+            }
+            $minPrice = (float) ($validated['min_price'] ?? 0);
+            $maxPrice = isset($validated['max_price']) ? (float) $validated['max_price'] : INF;
+            $rows = array_filter($rows, fn ($offer) => $offer['konekta_price']['selling_aoa'] >= $minPrice
+                && $offer['konekta_price']['selling_aoa'] <= $maxPrice);
+            $sort = $validated['sort'] ?? 'cheapest';
+            usort($rows, static function ($a, $b) use ($sort) {
+                $price = $a['konekta_price']['selling_aoa'] <=> $b['konekta_price']['selling_aoa'];
+                return match ($sort) {
+                    'fastest' => ($a['konekta_summary']['duration_minutes'] <=> $b['konekta_summary']['duration_minutes']) ?: $price,
+                    'highest' => -$price,
+                    default => $price,
+                };
             });
+            $page = (int) ($validated['page'] ?? 1);
+            $results = new LengthAwarePaginator(array_slice($rows, ($page - 1) * 10, 10), count($rows), 10, $page, [
+                'path' => route('flight.duffel.results'),
+                'query' => $validated,
+            ]);
 
             return view('Flight::frontend.duffel.search', [
                 'testMode' => true,
                 'popularDestinations' => [],
-                'results' => $rows,
+                'results' => $results,
                 'offerRequestId' => $requestData['id'] ?? '',
                 'searchInput' => $validated,
                 'searchPayload' => $payload['data'],
@@ -162,7 +200,7 @@ class DuffelFlightController extends Controller
             ]);
         } catch (\Throwable $e) {
             Log::warning('Duffel search failed', ['reason' => class_basename($e)]);
-            return back()->withInput()->with('error', __('Flight search is temporarily unavailable. Please try again.'));
+            return redirect()->route('flight.search')->withInput()->with('error', __('Flight search is temporarily unavailable. Please try again.'));
         }
     }
 
@@ -173,6 +211,10 @@ class DuffelFlightController extends Controller
             $offer = $offerResponse['data'] ?? [];
             if (!$offer || ($offer['expires_at'] ?? null) && Carbon::parse($offer['expires_at'])->isPast()) {
                 return redirect()->route('flight.search')->with('error', __('This flight offer has expired. Search again.'));
+            }
+            if (!empty($offer['passenger_identity_documents_required'])
+                && !in_array('passport', $offer['supported_passenger_identity_document_types'] ?? [], true)) {
+                return redirect()->route('flight.search')->with('error', __('This offer requires a document that cannot be entered online.'));
             }
             $offer['konekta_price'] = $this->pricing->quote($offer);
             $profile = auth()->user();
@@ -219,8 +261,12 @@ class DuffelFlightController extends Controller
             if (!$offer || count($offer['passengers'] ?? []) !== count($validated['passengers'])) {
                 throw new RuntimeException(__('Passenger count does not match this offer.'));
             }
+            if (!empty($offer['passenger_identity_documents_required'])
+                && !in_array('passport', $offer['supported_passenger_identity_document_types'] ?? [], true)) {
+                throw new RuntimeException(__('This offer requires a document that cannot be entered online.'));
+            }
             foreach ($offer['passengers'] as $index => $offerPassenger) {
-                if (!empty($offerPassenger['identity_documents_required'])) {
+                if (!empty($offer['passenger_identity_documents_required']) || !empty($offerPassenger['identity_documents_required'])) {
                     $passenger = $validated['passengers'][$index] ?? [];
                     if (empty($passenger['passport_number']) || empty($passenger['passport_expires_on']) || empty($passenger['passport_issuing_country'])) {
                         throw new RuntimeException(__('Passport details are required for this flight.'));
@@ -232,8 +278,8 @@ class DuffelFlightController extends Controller
             }
             if (abs((float) $offer['total_amount'] - (float) $validated['expected_offer_amount']) > 0.009) {
                 $latest = $this->pricing->quote($offer);
-                return redirect()->route('flight.duffel.book', ['offerId' => $validated['offer_id']])
-                    ->with('price_changed', ['old_amount' => $validated['expected_offer_amount'], 'new_quote' => $latest]);
+                return redirect()->route('flight.duffel.book', ['offerId' => $validated['offer_id'], 'request_id' => $validated['offer_request_id'] ?? null])
+                    ->withInput()->with('price_changed', ['old_amount' => $validated['expected_offer_amount'], 'new_quote' => $latest]);
             }
 
             $booking = $this->bookings->createBooking($offer, $validated['offer_request_id'] ?? '', $validated['passengers'], [
