@@ -14,8 +14,12 @@ class DuffelClient
     public function assertTestMode(): void
     {
         $token = (string) config('services.duffel.access_token_test');
-        if (config('services.duffel.mode') !== 'test' || strpos($token, 'duffel_test_') !== 0) {
-            throw new RuntimeException(__('Duffel test mode is not configured.'));
+        if (config('services.duffel.mode') !== 'test') {
+            throw new DuffelAuthenticationException(__('Set DUFFEL_MODE=test in the server environment.'));
+        }
+
+        if (strpos($token, 'duffel_test_') !== 0 || $token === 'duffel_test_') {
+            throw new DuffelAuthenticationException(__('Set DUFFEL_ACCESS_TOKEN_TEST to a valid Duffel test token in the server environment.'));
         }
     }
 
@@ -59,6 +63,12 @@ class DuffelClient
                     'path' => $path,
                     'status' => $response->status(),
                 ]);
+                if ($response->status() === 401) {
+                    throw new DuffelAuthenticationException(__('Duffel rejected the test token (HTTP 401). Update DUFFEL_ACCESS_TOKEN_TEST on the server and refresh the Laravel configuration cache.'));
+                }
+                if ($response->status() === 403) {
+                    throw new DuffelAuthenticationException(__('Duffel denied access (HTTP 403). Check the permissions of the Duffel test token.'));
+                }
                 throw new RuntimeException(__('Duffel could not complete this request. Please try again.'));
             }
 
