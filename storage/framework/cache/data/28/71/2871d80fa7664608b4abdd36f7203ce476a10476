@@ -1,0 +1,135 @@
+9999999999s:14798:"<!-- Konekta: barra de voos da pagina inicial ligada a pesquisa de voos (/flight/search) -->
+<style>
+.kx-fs .kx-wrap{position:relative}
+.kx-fs input.kx-in,.kx-fs select.kx-in{border:0;outline:0;width:100%;padding:0;background:transparent;color:#0068D7;font-size:14px;height:24px}
+.kx-fs .kx-lbl{display:block;font-size:13px;color:#6A6A6A;margin:0}
+.kx-fs .kx-sug{position:absolute;left:0;right:0;top:100%;z-index:50;background:#fff;border:1px solid #DDD;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.12);max-height:300px;overflow:auto;display:none;min-width:260px}
+.kx-fs .kx-sug.open{display:block}
+.kx-fs .kx-sug button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:8px 12px;font-size:13px;color:#2E2C31;cursor:pointer}
+.kx-fs .kx-sug button:hover{background:#F0F6FF}
+.kx-fs .kx-sug .kx-h{padding:6px 12px;font-size:11px;text-transform:uppercase;color:#999;background:#FAFAFA}
+.kx-fs .kx-sug b{color:#0068D7}
+.kx-fs .kx-row2{display:flex;gap:8px}
+.kx-fs .kx-row2>div{flex:1}
+.kx-fs .form-content.kx-noicon{padding-left:15px!important}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var form=document.querySelector('form.bc_form[action$="/flight"]');
+  if(!form)return;
+  var lang=(document.documentElement.lang||'pt').slice(0,2);
+  var T={
+    pt:{from:'De onde',to:'Para onde',ph:'Cidade ou aeroporto',dep:'Ida',ret:'Regresso',pax:'Passageiros',cls:'Classe',ad:'adulto(s)',nat:'Angola',intl:'Internacional',eco:'Económica',prem:'Premium',bus:'Executiva',first:'Primeira',search:'Pesquisar'},
+    en:{from:'From',to:'To',ph:'City or airport',dep:'Depart',ret:'Return',pax:'Passengers',cls:'Class',ad:'adult(s)',nat:'Angola',intl:'International',eco:'Economy',prem:'Premium',bus:'Business',first:'First',search:'Search'},
+    fr:{from:'De',to:'Vers',ph:'Ville ou aéroport',dep:'Aller',ret:'Retour',pax:'Passagers',cls:'Classe',ad:'adulte(s)',nat:'Angola',intl:'International',eco:'Économique',prem:'Premium',bus:'Affaires',first:'Première',search:'Rechercher'}
+  }[lang]||null;
+  if(!T)T={from:'De onde',to:'Para onde',ph:'Cidade ou aeroporto',dep:'Ida',ret:'Regresso',pax:'Passageiros',cls:'Classe',ad:'adulto(s)',nat:'Angola',intl:'Internacional',eco:'Económica',prem:'Premium',bus:'Executiva',first:'Primeira',search:'Pesquisar'};
+  var NAT=[['Luanda','LAD'],['Catumbela (Benguela)','CBT'],['Lubango','SDD'],['Cabinda','CAB'],['Huambo','NOV'],['Namibe','MSZ'],['Soyo','SZA'],['Saurimo','VHC'],['Menongue','SPP'],['Ondjiva','VPE']];
+  var INTL=[['Lisboa','LIS'],['Porto','OPO'],['São Paulo','GRU'],['Rio de Janeiro','GIG'],['Joanesburgo','JNB'],['Cidade do Cabo','CPT'],['Windhoek','WDH'],['Dubai','DXB'],['Paris','CDG'],['Bruxelas','BRU'],['Londres','LHR'],['Adis Abeba','ADD']];
+  var token=(document.querySelector('meta[name="csrf-token"]')||{}).content||'';
+  var today=new Date().toISOString().slice(0,10);
+  function field(icon,inner){return '<div class="col-md-3 border-right"><div class="form-group">'+(icon?'<i class="field-icon '+icon+'"></i><div class="form-content">':'<div class="form-content kx-noicon">')+inner+'</div></div></div>';}
+  function place(id,label,val){return '<div class="kx-wrap"><label class="kx-lbl" for="'+id+'">'+label+'</label><input class="kx-in" id="'+id+'" name="'+(id==='kx-o'?'origin':'destination')+'" value="'+val+'" maxlength="40" autocomplete="off" placeholder="'+T.ph+'" required><div class="kx-sug" id="'+id+'-s"></div></div>';}
+  var paxOpts='';for(var i=1;i<=9;i++)paxOpts+='<option value="'+i+'">'+i+'</option>';
+  var html='<input type="hidden" name="_token" value="'+token+'"><input type="hidden" name="children" value="0"><input type="hidden" name="infants" value="0">'+
+    '<div class="g-field-search"><div class="row">'+
+    field('icofont-paper-plane',place('kx-o',T.from,'LAD'))+
+    field('icofont-paper-plane',place('kx-d',T.to,''))+
+    field('','<div class="kx-row2"><div><label class="kx-lbl">'+T.dep+'</label><input class="kx-in" type="date" name="departure_date" min="'+today+'" required></div><div><label class="kx-lbl">'+T.ret+'</label><input class="kx-in" type="date" name="return_date" min="'+today+'"></div></div>')+
+    field('','<div class="kx-row2"><div><label class="kx-lbl">'+T.pax+'</label><select class="kx-in" name="adults">'+paxOpts+'</select></div><div><label class="kx-lbl">'+T.cls+'</label><select class="kx-in" name="cabin_class"><option value="economy">'+T.eco+'</option><option value="premium_economy">'+T.prem+'</option><option value="business">'+T.bus+'</option><option value="first">'+T.first+'</option></select></div></div>')+
+    '</div></div><div class="g-button-submit"><button class="btn btn-primary btn-search" type="submit">'+T.search+'</button></div>';
+  form.innerHTML=html;
+  form.setAttribute('action','/flight/search');
+  form.setAttribute('method','post');
+  form.classList.add('kx-fs');
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function btn(name,code){return '<button type="button" data-code="'+code+'">'+esc(name)+' · <b>'+code+'</b></button>';}
+  function presets(){return '<div class="kx-h">'+T.nat+'</div>'+NAT.map(function(p){return btn(p[0],p[1]);}).join('')+'<div class="kx-h">'+T.intl+'</div>'+INTL.map(function(p){return btn(p[0],p[1]);}).join('');}
+  function setup(id){
+    var input=document.getElementById(id),box=document.getElementById(id+'-s'),timer;
+    function open(h){box.innerHTML=h;box.classList.add('open');}
+    function close(){box.classList.remove('open');}
+    input.addEventListener('focus',function(){var v=input.value.trim();if(v.length<2||/^[A-Z]{3}$/.test(v)){input.select();open(presets());}});
+    input.addEventListener('input',function(){
+      clearTimeout(timer);var q=input.value.trim();
+      if(q.length<2){open(presets());return;}
+      timer=setTimeout(function(){
+        fetch('/flight/place-suggestions?query='+encodeURIComponent(q),{headers:{'Accept':'application/json'}})
+          .then(function(r){return r.ok?r.json():{data:[]};})
+          .then(function(res){
+            var h=(res.data||[]).filter(function(p){return p.iata_code;}).slice(0,8).map(function(p){return btn((p.city_name?p.city_name+' · ':'')+p.name,p.iata_code);}).join('');
+            open(h||'<div class="kx-h">—</div>');
+          }).catch(function(){});
+      },250);
+    });
+    box.addEventListener('mousedown',function(e){var b=e.target.closest('button[data-code]');if(!b)return;e.preventDefault();input.value=b.getAttribute('data-code');close();});
+    input.addEventListener('blur',function(){setTimeout(close,150);});
+  }
+  setup('kx-o');setup('kx-d');
+  form.addEventListener('submit',function(e){
+    ['kx-o','kx-d'].forEach(function(id){var el=document.getElementById(id);var v=el.value.trim();var m=v.match(/\b([A-Za-z]{3})\b\s*$/);if(m)el.value=m[1].toUpperCase();});
+  });
+});
+</script>
+<!-- Konekta: separadores Voos e Vistos nas paginas de destino -->
+<style>
+.kx-loc .kx-card{background:#fff;border:1px solid #E8EDF3;border-radius:14px;box-shadow:0 6px 20px rgba(0,40,90,.08);padding:24px}
+.kx-loc .kx-grid{display:grid;grid-template-columns:repeat(5,1fr) auto;gap:12px;align-items:end}
+.kx-loc label{display:block;font-size:12px;font-weight:600;color:#6A6A6A;text-transform:uppercase;margin-bottom:6px}
+.kx-loc input,.kx-loc select{width:100%;height:46px;border:1px solid #DDD;border-radius:10px;padding:0 12px;color:#2E2C31;background:#fff}
+.kx-loc input.kx-code{text-transform:uppercase;font-weight:600;color:#0068D7;letter-spacing:1px}
+.kx-loc .kx-go{height:46px;border:0;border-radius:10px;background:#FFA600;color:#2E2C31;font-weight:700;padding:0 28px;cursor:pointer}
+.kx-loc .kx-go:hover{background:#E69500}
+.kx-loc .kx-visas{list-style:none;padding:0;margin:0}
+.kx-loc .kx-visas li{border-bottom:1px solid #EEF1F5}
+.kx-loc .kx-visas li:last-child{border-bottom:0}
+.kx-loc .kx-visas a{display:flex;justify-content:space-between;align-items:center;padding:14px 4px;color:#2E2C31;font-weight:500}
+.kx-loc .kx-visas a:hover{color:#0068D7;text-decoration:none}
+.kx-loc .kx-visas a span{color:#FFA600;font-weight:700}
+.kx-loc .kx-note{color:#6A6A6A;margin:0 0 12px}
+.location-module-nav.kx-nav .nav-link{border-radius:999px;color:#0068D7;font-weight:600;padding:8px 20px;margin-left:8px;border:1px solid #0068D7;cursor:pointer}
+.location-module-nav.kx-nav .nav-link.active,.location-module-nav.kx-nav .nav-link.active:hover{background:#0068D7!important;color:#fff!important;border-color:#0068D7!important}
+.location-module-nav.kx-nav .nav-link:not(.active){background:#fff!important;color:#0068D7!important}
+@media(max-width:991px){.kx-loc .kx-grid{grid-template-columns:1fr 1fr}.kx-loc .kx-go{grid-column:1/-1}.location-module-nav.kx-nav .nav-link{margin:12px 8px 0 0}}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var mod=document.querySelector('.g-location-module');
+  if(!mod)return;
+  var nav=mod.querySelector('.location-module-nav'),content=mod.querySelector('.tab-content');
+  if(!nav||!content||nav.children.length)return;
+  var parts=location.pathname.split('/').filter(Boolean);
+  var lang=['en','fr'].indexOf(parts[0])>-1?parts[0]:'pt';
+  var slug=parts[parts.length-1];
+  var pre=lang==='pt'?'':'/'+lang;
+  var IATA={'lisboa':'LIS','porto':'OPO','rio-de-janeiro':'GIG','cidade-do-cabo':'CPT','bruxelas':'BRU','berlim':'BER','luanda':'LAD','benguela':'CBT','lobito':'CBT','lubango':'SDD','namibe':'MSZ','mussulo':'LAD','icolo-e-bengo':'NBJ','cuanza-norte':'LAD'};
+  var V={pt:'agendamento-de-visto-schengen-para-portugal',vip:'agendamento-vip-para-visto-nacional-de-portugal',f1:'formacao-profissional-em-portugal-centro-1-porto-ou-lisboa',f2:'formacao-profissional-em-portugal-centro-2-lisboa',f3:'formacao-profissional-em-portugal-centro-3-lisboa-ou-coimbra',br:'visto-de-visita-ao-brasil-organizacao-do-processo',sch:'agendamento-de-visto-schengen-belgica-alemanha-e-franca',work:'visto-de-trabalho'};
+  var VISAS={'lisboa':['pt','vip','f2','f3','work'],'porto':['pt','vip','f1','work'],'rio-de-janeiro':['br'],'bruxelas':['sch'],'berlim':['sch']};
+  var VN={pt:{pt:'Agendamento de visto Schengen para Portugal',vip:'Agendamento VIP para visto nacional de Portugal',f1:'Formação profissional em Portugal (Porto ou Lisboa)',f2:'Formação profissional em Portugal (Lisboa)',f3:'Formação profissional em Portugal (Lisboa ou Coimbra)',br:'Visto de visita ao Brasil',sch:'Agendamento de visto Schengen: Bélgica, Alemanha e França',work:'Visto de trabalho'},
+          en:{pt:'Schengen visa appointment for Portugal',vip:'VIP appointment for Portugal national visa',f1:'Vocational training in Portugal (Porto or Lisbon)',f2:'Vocational training in Portugal (Lisbon)',f3:'Vocational training in Portugal (Lisbon or Coimbra)',br:'Brazil visitor visa',sch:'Schengen visa appointment: Belgium, Germany and France',work:'Work visa'},
+          fr:{pt:'Rendez-vous visa Schengen pour le Portugal',vip:'Rendez-vous VIP visa national du Portugal',f1:'Formation professionnelle au Portugal (Porto ou Lisbonne)',f2:'Formation professionnelle au Portugal (Lisbonne)',f3:'Formation professionnelle au Portugal (Lisbonne ou Coimbra)',br:'Visa de visite au Brésil',sch:'Rendez-vous visa Schengen : Belgique, Allemagne et France',work:'Visa de travail'}}[lang];
+  var T={pt:{fl:'Voos',vi:'Vistos',from:'De',to:'Para',dep:'Ida',ret:'Regresso',ad:'Adultos',go:'Pesquisar voos',nov:'Não temos vistos listados para este destino. Fale connosco e tratamos do seu caso.',all:'Ver todos os vistos',ct:'Contacte-nos',vis:'Tratamos do seu visto para este destino:'},
+         en:{fl:'Flights',vi:'Visas',from:'From',to:'To',dep:'Depart',ret:'Return',ad:'Adults',go:'Search flights',nov:'We have no visas listed for this destination yet. Contact us and we will handle your case.',all:'See all visas',ct:'Contact us',vis:'We handle your visa for this destination:'},
+         fr:{fl:'Vols',vi:'Visas',from:'De',to:'Vers',dep:'Aller',ret:'Retour',ad:'Adultes',go:'Rechercher des vols',nov:'Aucun visa listé pour cette destination. Contactez-nous et nous traiterons votre dossier.',all:'Voir tous les visas',ct:'Contactez-nous',vis:'Nous traitons votre visa pour cette destination :'}}[lang];
+  var dest=IATA[slug]||'';
+  var orig=(dest==='LAD'||dest==='NBJ')?'':'LAD';
+  var token=(document.querySelector('meta[name="csrf-token"]')||{}).content||'';
+  var today=new Date().toISOString().slice(0,10);
+  var ad='';for(var i=1;i<=9;i++)ad+='<option>'+i+'</option>';
+  var flight='<div class="kx-card"><form method="post" action="/flight/search"><input type="hidden" name="_token" value="'+token+'"><input type="hidden" name="children" value="0"><input type="hidden" name="infants" value="0"><input type="hidden" name="cabin_class" value="economy">'+
+    '<div class="kx-grid"><div><label>'+T.from+'</label><input class="kx-code" name="origin" value="'+orig+'" maxlength="3" required></div>'+
+    '<div><label>'+T.to+'</label><input class="kx-code" name="destination" value="'+dest+'" maxlength="3" required></div>'+
+    '<div><label>'+T.dep+'</label><input type="date" name="departure_date" min="'+today+'" required></div>'+
+    '<div><label>'+T.ret+'</label><input type="date" name="return_date" min="'+today+'"></div>'+
+    '<div><label>'+T.ad+'</label><select name="adults">'+ad+'</select></div>'+
+    '<div><button class="kx-go" type="submit">'+T.go+'</button></div></div></form></div>';
+  var list=VISAS[slug]||[];
+  var visa='<div class="kx-card">'+(list.length?'<p class="kx-note">'+T.vis+'</p><ul class="kx-visas">'+list.map(function(k){return '<li><a href="'+pre+'/visa/'+V[k]+'">'+VN[k]+'<span>→</span></a></li>';}).join('')+'</ul>':'<p class="kx-note">'+T.nov+'</p><a class="kx-go" style="display:inline-flex;align-items:center;text-decoration:none" href="'+pre+'/contact">'+T.ct+'</a>')+
+    '<p style="margin:16px 0 0"><a href="'+pre+'/visa" style="color:#0068D7;font-weight:600">'+T.all+' →</a></p></div>';
+  nav.classList.add('kx-nav');
+  nav.innerHTML='<li class="nav-item"><a class="nav-link active" data-kx="f">'+T.fl+'</a></li><li class="nav-item"><a class="nav-link" data-kx="v">'+T.vi+'</a></li>';
+  content.classList.add('kx-loc');
+  content.innerHTML='<div data-pane="f">'+flight+'</div><div data-pane="v" style="display:none">'+visa+'</div>';
+  nav.addEventListener('click',function(e){var a=e.target.closest('[data-kx]');if(!a)return;e.preventDefault();nav.querySelectorAll('.nav-link').forEach(function(x){x.classList.toggle('active',x===a);});content.querySelectorAll('[data-pane]').forEach(function(p){p.style.display=p.getAttribute('data-pane')===a.getAttribute('data-kx')?'':'none';});});
+});
+</script>";

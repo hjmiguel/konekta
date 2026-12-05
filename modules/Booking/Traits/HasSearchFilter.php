@@ -1,0 +1,83 @@
+<?php
+
+namespace Modules\Booking\Traits;
+
+use Illuminate\Database\Eloquent\Builder;
+
+trait HasSearchFilter
+{
+    public function filterAttrs($query,$attrs,$termTable = '',$targetColName = 'target_id'){
+
+        $mainTable = $this->table;
+        $index = 0;
+        foreach ($attrs as $terms){
+            $index ++;
+            if(!empty($terms)){
+                $query->join($termTable.' as attr_'.$index, function($join) use ($index,$mainTable,$targetColName){
+                    $join->on('attr_'.$index.'.'.$targetColName, $mainTable.".id");
+                });
+                $query->join('bc_terms as term_'.$index, function($join2) use ($index,$terms){
+                    $join2->on('term_'.$index.'.id', 'attr_'.$index.".term_id");
+                    $join2->whereIn('term_'.$index.'.slug', $terms);
+                });
+            }
+        }
+        return $query;
+    }
+
+    /**
+     * Filter service listings by selected term IDs (the public terms[] query format).
+     * Using EXISTS avoids duplicate listing rows when multiple terms are selected.
+     */
+    public function filterTerms($query, $terms, $termTable = '', $targetColName = 'target_id')
+    {
+        $termIds = array_values(array_filter(array_map('intval', (array) $terms)));
+        if (empty($termIds) || empty($termTable)) {
+            return $query;
+        }
+
+        $mainTable = $this->table;
+        return $query->whereExists(function ($subQuery) use ($termIds, $termTable, $targetColName, $mainTable) {
+            $subQuery->selectRaw('1')
+                ->from($termTable)
+                ->whereColumn($termTable . '.' . $targetColName, $mainTable . '.id')
+                ->whereIn($termTable . '.term_id', $termIds);
+        });
+    }
+
+    public function filterReviewScore(Builder $query,$scores){
+
+        $query->where(function($q) use ($scores){
+            foreach ($scores as $score){
+                $q->orWhereBetween($this->qualifyColumn('review_score'),[$score,$score.'.9']);
+            }
+        });
+
+        return $query;
+    }
+
+    public function filterLatLng(Builder $query,$lat,$lng){
+
+        $colLat = $this->qualifyColumn('map_lat');
+        $colLng = $this->qualifyColumn('map_lng');
+        //			3959 - Miles(dặm), 6371 - Kilometers
+        $distance  = setting_item($this->type.'_location_radius_value',0);
+        if(!empty($distance) and setting_item($this->type.'_location_search_style')=='autocompletePlace'){
+            $distanceType = setting_item($this->type.'_location_radius_type',3959);
+            if(empty($distanceType)){
+                $distanceType = 3959;
+            }
+            $string = '( ? * acos(
+                            cos( radians(?) ) * cos( radians( '.$colLat.' ) ) * cos( radians( '.$colLng.' ) - radians(?) )
+                            + sin( radians(?) ) * sin( radians( '.$colLat.' ) )
+                             )
+                     ) <= ?';
+            $query->whereRaw($string,[$distanceType,$lat,$lng,$lat,$distance]);
+        }
+
+//            ORDER BY (POW((lon-$lon),2) + POW((lat-$lat),2))";
+        $query->orderByRaw("POW(({$colLat} - ?),2) + POW(( {$colLng} - ?),2)",[$lat,$lng]);
+
+        return $query;
+    }
+}

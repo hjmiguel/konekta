@@ -1,0 +1,87 @@
+[2026-10-21 14:37:57] production.ERROR: The "--columns" option does not exist. {"exception":"[object] (Symfony\\Component\\Console\\Exception\\RuntimeException(code: 0): The \"--columns\" option does not exist. at /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/console/Input/ArgvInput.php:226)
+[stacktrace]
+#0 /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/console/Input/ArgvInput.php(153): Symfony\\Component\\Console\\Input\\ArgvInput->addLongOption()
+#1 /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/console/Input/ArgvInput.php(88): Symfony\\Component\\Console\\Input\\ArgvInput->parseLongOption()
+#2 /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/console/Input/ArgvInput.php(77): Symfony\\Component\\Console\\Input\\ArgvInput->parseToken()
+#3 /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/console/Input/Input.php(53): Symfony\\Component\\Console\\Input\\ArgvInput->parse()
+#4 /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/console/Command/Command.php(276): Symfony\\Component\\Console\\Input\\Input->bind()
+#5 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Console/Command.php(180): Symfony\\Component\\Console\\Command\\Command->run()
+#6 /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/console/Application.php(1092): Illuminate\\Console\\Command->run()
+#7 /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/console/Application.php(341): Symfony\\Component\\Console\\Application->doRunCommand()
+#8 /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/console/Application.php(192): Symfony\\Component\\Console\\Application->doRun()
+#9 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(197): Symfony\\Component\\Console\\Application->run()
+#10 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1234): Illuminate\\Foundation\\Console\\Kernel->handle()
+#11 /home/u589337713/domains/konekta.ao/bc-cms/artisan(19): Illuminate\\Foundation\\Application->handleCommand()
+#12 {main}
+"} 
+[2026-10-21 14:38:04] production.ERROR: Class "DuffelWebhookController" does not exist {"exception":"[object] (ReflectionException(code: -1): Class \"DuffelWebhookController\" does not exist at /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Foundation/Console/RouteListCommand.php:235)
+[stacktrace]
+#0 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Foundation/Console/RouteListCommand.php(235): ReflectionClass->__construct()
+#1 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Foundation/Console/RouteListCommand.php(149): Illuminate\\Foundation\\Console\\RouteListCommand->isVendorRoute()
+#2 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Foundation/Console/RouteListCommand.php(117): Illuminate\\Foundation\\Console\\RouteListCommand->getRouteInformation()
+#3 [internal function]: Illuminate\\Foundation\\Console\\RouteListCommand->Illuminate\\Foundation\\Console\\{closure}()
+#4 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Collections/Arr.php(774): array_map()
+#5 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Collections/Collection.php(807): Illuminate\\Support\\Arr::map()
+#6 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Foundation/Console/RouteListCommand.php(117): Illuminate\\Support\\Collection->map()
+#7 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Foundation/Console/RouteListCommand.php(102): Illuminate\\Foundation\\Console\\RouteListCommand->getRoutes()
+#8 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): Illuminate\\Foundation\\Console\\RouteListCommand->handle()
+#9 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::Illuminate\\Container\\{closure}()
+#10 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#11 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#12 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Container/Container.php(835): Illuminate\\Container\\BoundMethod::call()
+#13 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Console/Command.php(211): Illuminate\\Container\\Container->call()
+#14 /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/console/Command/Command.php(318): Illuminate\\Console\\Command->execute()
+#15 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Console/Command.php(180): Symfony\\Component\\Console\\Command\\Command->run()
+#16 /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/console/Application.php(1092): Illuminate\\Console\\Command->run()
+#17 /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/console/Application.php(341): Symfony\\Component\\Console\\Application->doRunCommand()
+#18 /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/console/Application.php(192): Symfony\\Component\\Console\\Application->doRun()
+#19 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(197): Symfony\\Component\\Console\\Application->run()
+#20 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1234): Illuminate\\Foundation\\Console\\Kernel->handle()
+#21 /home/u589337713/domains/konekta.ao/bc-cms/artisan(19): Illuminate\\Foundation\\Application->handleCommand()
+#22 {main}
+"} 
+[2026-10-21 14:39:11] production.ERROR: The "/home/u589337713/domains/konekta.ao/bc-cms/themes/Base/resources/views" directory does not exist. {"exception":"[object] (Symfony\\Component\\Finder\\Exception\\DirectoryNotFoundException(code: 0): The \"/home/u589337713/domains/konekta.ao/bc-cms/themes/Base/resources/views\" directory does not exist. at /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/finder/Finder.php:646)
+[stacktrace]
+#0 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Foundation/Console/ViewCacheCommand.php(88): Symfony\\Component\\Finder\\Finder->in()
+#1 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Foundation/Console/ViewCacheCommand.php(43): Illuminate\\Foundation\\Console\\ViewCacheCommand->bladeFilesIn()
+#2 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Collections/Traits/EnumeratesValues.php(271): Illuminate\\Foundation\\Console\\ViewCacheCommand->Illuminate\\Foundation\\Console\\{closure}()
+#3 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Foundation/Console/ViewCacheCommand.php(38): Illuminate\\Support\\Collection->each()
+#4 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): Illuminate\\Foundation\\Console\\ViewCacheCommand->handle()
+#5 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate\\Container\\BoundMethod::Illuminate\\Container\\{closure}()
+#6 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate\\Container\\Util::unwrapIfClosure()
+#7 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate\\Container\\BoundMethod::callBoundMethod()
+#8 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Container/Container.php(835): Illuminate\\Container\\BoundMethod::call()
+#9 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Console/Command.php(211): Illuminate\\Container\\Container->call()
+#10 /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/console/Command/Command.php(318): Illuminate\\Console\\Command->execute()
+#11 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Console/Command.php(180): Symfony\\Component\\Console\\Command\\Command->run()
+#12 /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/console/Application.php(1092): Illuminate\\Console\\Command->run()
+#13 /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/console/Application.php(341): Symfony\\Component\\Console\\Application->doRunCommand()
+#14 /home/u589337713/domains/konekta.ao/bc-cms/vendor/symfony/console/Application.php(192): Symfony\\Component\\Console\\Application->doRun()
+#15 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(197): Symfony\\Component\\Console\\Application->run()
+#16 /home/u589337713/domains/konekta.ao/bc-cms/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1234): Illuminate\\Foundation\\Console\\Kernel->handle()
+#17 /home/u589337713/domains/konekta.ao/bc-cms/artisan(19): Illuminate\\Foundation\\Application->handleCommand()
+#18 {main}
+"} 
+[2026-10-21 14:40:38] production.WARNING: Duffel API request rejected {"method":"POST","path":"/air/orders","status":422} 
+[2026-10-21 14:40:38] production.ERROR: Duffel hold order creation failed {"booking_id":25} 
+[2026-10-21 14:40:38] production.ERROR: Não foi possível manter esta oferta. Escolha outra oferta. {"exception":"[object] (RuntimeException(code: 0): Não foi possível manter esta oferta. Escolha outra oferta. at /home/u589337713/domains/konekta.ao/bc-cms/modules/Flight/Services/DuffelBookingService.php:148)
+[stacktrace]
+#0 /home/u589337713/duffel-e2e-test.php(20): Modules\\Flight\\Services\\DuffelBookingService->createBooking()
+#1 {main}
+"} 
+[2026-10-21 14:42:54] production.WARNING: Duffel API request rejected {"method":"POST","path":"/air/orders","status":422} 
+[2026-10-21 14:42:54] production.ERROR: Duffel hold order creation failed {"booking_id":26,"exception":"RuntimeException"} 
+[2026-10-21 14:42:54] production.ERROR: Não foi possível manter esta oferta. Escolha outra oferta. {"exception":"[object] (RuntimeException(code: 0): Não foi possível manter esta oferta. Escolha outra oferta. at /home/u589337713/domains/konekta.ao/bc-cms/modules/Flight/Services/DuffelBookingService.php:148)
+[stacktrace]
+#0 /home/u589337713/duffel-e2e-test.php(20): Modules\\Flight\\Services\\DuffelBookingService->createBooking()
+#1 {main}
+"} 
+[2026-10-21 14:44:16] production.WARNING: Duffel API request rejected {"method":"POST","path":"/air/orders","status":422} 
+[2026-10-21 14:44:16] production.ERROR: Duffel hold order creation failed {"booking_id":28,"exception":"RuntimeException"} 
+[2026-10-21 14:44:16] production.WARNING: Duffel flight booking submission failed {"reason":"RuntimeException"} 
+[2026-10-21 14:44:35] production.WARNING: Duffel API request rejected {"method":"POST","path":"/air/orders","status":422} 
+[2026-10-21 14:44:35] production.ERROR: Duffel hold order creation failed {"booking_id":29,"exception":"RuntimeException"} 
+[2026-10-21 14:44:35] production.WARNING: Duffel flight booking submission failed {"reason":"RuntimeException"} 
+[2026-10-21 15:07:20] production.WARNING: Duffel API request rejected {"method":"POST","path":"/air/orders","status":422} 
+[2026-10-21 15:07:20] production.ERROR: Duffel hold order creation failed {"booking_id":30,"exception":"RuntimeException"} 
+[2026-10-21 15:07:20] production.WARNING: Duffel flight booking submission failed {"reason":"RuntimeException"} 

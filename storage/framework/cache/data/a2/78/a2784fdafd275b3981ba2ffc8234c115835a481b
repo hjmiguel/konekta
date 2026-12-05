@@ -1,0 +1,58 @@
+9999999999s:6064:"/* Estilo base no tema Konekta (public/themes/konekta). Usar este campo só para ajustes pontuais. */
+
+/* Cores do logo Konekta: azul #0068D7, laranja #FFA600, texto #2E2C31 */
+html:root{
+  --kn-rosa:#0068D7;
+  --kn-texto:#2E2C31;
+  --mb-primary:#0068D7;
+  --mb-primary-dark:#0052AA;
+  --mb-text:#2E2C31;
+  --kn-laranja:#FFA600;
+}
+.btn-primary,.btn-search{background-color:#0068D7!important;border-color:#0068D7!important;}
+.btn-primary:hover,.btn-search:hover{background-color:#0052AA!important;border-color:#0052AA!important;}
+.kn-cat:hover{box-shadow:0 6px 18px rgba(0,104,215,.12)!important;}
+.kn-safe i,.kn-verified,.kn-pill i{color:#0068D7!important;}
+body.kn-bd .booking-review li:last-child .val,body.kn-bd .booking-review li:last-child .price{color:#0068D7!important;}
+
+/* Laranja do logo como destaque: botao de pesquisa e precos */
+.btn-search,.g-button-submit .btn-search{background-color:#FFA600!important;border-color:#FFA600!important;color:#2E2C31!important;font-weight:600;}
+.btn-search:hover,.g-button-submit .btn-search:hover{background-color:#E69500!important;border-color:#E69500!important;color:#2E2C31!important;}
+.price .text-price,.item-price .price,.sale-price,.text-price{color:#E68A00!important;}
+
+/* ===== Pagina de voos (Duffel) no tema Konekta ===== */
+.duffel-flights{padding-top:0!important;}
+.duffel-flights .duffel-test-banner{background:#FFF6E0;border:1px solid #FFD88A;color:#7A5200;border-radius:10px;padding:10px 16px;margin:20px 0 0;font-size:14px;}
+.duffel-flights .duffel-heading{position:relative;margin:20px 0 -60px;padding:56px 32px 96px;border-radius:16px;overflow:hidden;color:#fff;background:linear-gradient(90deg,rgba(0,40,90,.82),rgba(0,104,215,.45)),url(/uploads/0000/6/2026/10/16/destino-12.jpg) center/cover no-repeat;}
+.duffel-flights .duffel-heading h1,.duffel-flights .duffel-heading h2{color:#fff!important;font-weight:700;font-size:36px;margin:0 0 8px;}
+.duffel-flights .duffel-heading p{color:rgba(255,255,255,.92)!important;font-size:16px;margin:0;}
+.duffel-flights .duffel-search-form{position:relative;z-index:2;background:#fff;border:0!important;border-radius:14px!important;box-shadow:0 10px 30px rgba(0,40,90,.14)!important;padding:24px!important;margin:0 16px;}
+.duffel-flights .duffel-field label{font-size:12px;font-weight:600;color:#6A6A6A;text-transform:uppercase;letter-spacing:.3px;margin-bottom:6px;}
+.duffel-flights .duffel-search-form input,.duffel-flights .duffel-search-form select{height:46px;border:1px solid #DDDDDD!important;border-radius:10px!important;padding:0 14px;color:#2E2C31;font-size:15px;background:#fff;}
+.duffel-flights .duffel-search-form input:focus,.duffel-flights .duffel-search-form select:focus{border-color:#0068D7!important;box-shadow:0 0 0 3px rgba(0,104,215,.15)!important;outline:0;}
+.duffel-flights #duffel-origin,.duffel-flights #duffel-destination{text-transform:uppercase;font-weight:600;color:#0068D7;letter-spacing:1px;}
+.duffel-flights .duffel-search-button{background:#FFA600!important;border-color:#FFA600!important;color:#2E2C31!important;font-weight:700;height:48px;border-radius:10px!important;padding:0 32px;}
+.duffel-flights .duffel-search-button:hover{background:#E69500!important;border-color:#E69500!important;}
+.duffel-flights .duffel-suggestions{background:#fff;border:1px solid #DDD;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.12);overflow:hidden;}
+.duffel-flights .duffel-suggestions button{color:#2E2C31;}
+.duffel-flights .duffel-suggestions button:hover{background:#F0F6FF;}
+.duffel-flights .duffel-popular{margin-top:40px;}
+.duffel-flights .duffel-popular h2,.duffel-flights .duffel-popular h3{font-size:24px;font-weight:700;color:#2E2C31;}
+.duffel-flights .duffel-destination-chip{border:1px solid #0068D7!important;color:#0068D7!important;background:#fff!important;border-radius:999px!important;padding:8px 16px;font-weight:500;transition:.15s;}
+.duffel-flights .duffel-destination-chip:hover{background:#0068D7!important;color:#fff!important;}
+.duffel-flights .duffel-results{margin-top:40px;}
+.duffel-flights .duffel-results-heading h2,.duffel-flights .duffel-results-heading h3{font-size:24px;font-weight:700;color:#2E2C31;}
+.duffel-flights .duffel-filter-form{background:#F7F9FC;border-radius:12px;padding:12px 16px;}
+.duffel-flights .duffel-filter-form select,.duffel-flights .duffel-filter-form input{height:38px;border:1px solid #DDD;border-radius:8px;padding:0 10px;background:#fff;color:#2E2C31;}
+.duffel-flights .duffel-filter-form .btn-outline-primary{border-color:#0068D7;color:#0068D7;border-radius:8px;}
+.duffel-flights .duffel-filter-form .btn-outline-primary:hover{background:#0068D7;color:#fff;}
+.duffel-flights .duffel-offer-card{border:1px solid #E8EDF3!important;border-radius:14px!important;box-shadow:0 2px 10px rgba(0,40,90,.05);transition:.15s;}
+.duffel-flights .duffel-offer-card:hover{box-shadow:0 10px 26px rgba(0,40,90,.12);border-color:#CFE0F5!important;}
+.duffel-flights .duffel-flight-leg strong,.duffel-flights .duffel-flight-leg b{color:#0068D7;}
+.duffel-flights .duffel-offer-buy{border-left:1px solid #E8EDF3;}
+.duffel-flights .duffel-offer-buy strong,.duffel-flights .duffel-offer-buy .h3,.duffel-flights .duffel-offer-buy h3{color:#2E2C31;}
+.duffel-flights .duffel-offer-buy .btn-primary{background:#FFA600!important;border-color:#FFA600!important;color:#2E2C31!important;font-weight:700;border-radius:10px!important;}
+.duffel-flights .duffel-offer-buy .btn-primary:hover{background:#E69500!important;border-color:#E69500!important;}
+@media (max-width:767px){.duffel-flights .duffel-heading{padding:36px 20px 80px;border-radius:0;margin-left:-15px;margin-right:-15px}.duffel-flights .duffel-heading h1,.duffel-flights .duffel-heading h2{font-size:26px}.duffel-flights .duffel-search-form{margin:0}.duffel-flights .duffel-offer-buy{border-left:0;border-top:1px solid #E8EDF3}}
+.duffel-flights .duffel-results-heading{gap:20px}
+.duffel-flights .duffel-results-heading h2,.duffel-flights .duffel-results-heading h3{white-space:nowrap}";

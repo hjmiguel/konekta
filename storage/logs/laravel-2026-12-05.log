@@ -1,0 +1,2 @@
+[2026-12-05 13:28:41] production.WARNING: Duffel API request rejected {"method":"POST","path":"/air/offer_requests","status":401} 
+[2026-12-05 13:28:41] production.WARNING: Duffel search failed {"reason":"RuntimeException"} 

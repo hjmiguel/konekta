@@ -1,0 +1,4 @@
+-- Konekta verified booking reviews. Review IDs remain nullable so existing reviews are preserved.
+ALTER TABLE `bc_bookings` ADD COLUMN `completed_at` DATETIME NULL, ADD COLUMN `review_request_sent_at` DATETIME NULL, ADD COLUMN `review_reminder_sent_at` DATETIME NULL;
+ALTER TABLE `bc_review` ADD COLUMN `booking_id` BIGINT UNSIGNED NULL, ADD UNIQUE KEY `bc_review_booking_id_unique` (`booking_id`);
+CREATE TABLE `bc_booking_status_history` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, `booking_id` BIGINT UNSIGNED NOT NULL, `from_status` VARCHAR(30) NULL, `to_status` VARCHAR(30) NOT NULL, `note` VARCHAR(255) NULL, `created_at` TIMESTAMP NULL, `updated_at` TIMESTAMP NULL, PRIMARY KEY (`id`), KEY `bc_booking_status_history_booking_idx` (`booking_id`,`created_at`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

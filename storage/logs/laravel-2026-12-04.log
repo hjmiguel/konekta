@@ -1,0 +1,6 @@
+[2026-12-04 20:33:13] production.WARNING: Duffel API request rejected {"method":"POST","path":"/air/offer_requests","status":401} 
+[2026-12-04 20:33:13] production.WARNING: Duffel search failed {"reason":"RuntimeException"} 
+[2026-12-04 20:33:27] production.WARNING: Duffel API request rejected {"method":"GET","path":"/places/suggestions","status":401} 
+[2026-12-04 20:33:28] production.WARNING: Duffel API request rejected {"method":"GET","path":"/places/suggestions","status":401} 
+[2026-12-04 20:33:34] production.WARNING: Duffel API request rejected {"method":"GET","path":"/places/suggestions","status":401} 
+[2026-12-04 20:33:39] production.WARNING: Duffel API request rejected {"method":"GET","path":"/places/suggestions","status":401} 

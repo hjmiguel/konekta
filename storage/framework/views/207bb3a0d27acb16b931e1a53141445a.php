@@ -1,0 +1,2 @@
+<?php echo $__env->make('Review::frontend.form', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+<?php /**PATH /home/u589337713/domains/konekta.ao/bc-cms/themes/BC/Visa/Views/frontend/layouts/details/visa-review.blade.php ENDPATH**/ ?>
