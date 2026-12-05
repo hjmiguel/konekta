@@ -4,6 +4,7 @@ use \Illuminate\Support\Facades\Route;
 Route::group(['prefix'=>config('flight.flight_route_prefix')],function(){
     Route::get('/','DuffelFlightController@index')->name('flight.search'); // Duffel sandbox search
     Route::post('search','DuffelFlightController@search')->name('flight.duffel.search')->middleware('throttle:30,1');
+    Route::get('results','DuffelFlightController@search')->name('flight.duffel.results')->middleware('throttle:30,1');
     Route::get('place-suggestions','DuffelFlightController@suggestions')->name('flight.duffel.suggestions')->middleware('throttle:60,1');
     Route::get('book/{offerId}','DuffelFlightController@bookForm')->name('flight.duffel.book');
     Route::post('book','DuffelFlightController@storeBooking')->name('flight.duffel.book.store')->middleware('throttle:12,1');
