@@ -41,6 +41,8 @@ class DuffelPricing
     public function summary(array $offer): array
     {
         $slices = [];
+        $passengerCount = count($offer['passengers'] ?? []);
+        $durationMinutes = 0;
         foreach (($offer['slices'] ?? []) as $slice) {
             $segments = $slice['segments'] ?? [];
             $first = $segments[0] ?? [];
@@ -50,7 +52,11 @@ class DuffelPricing
                 $carrier = $segment['operating_carrier'] ?? $segment['marketing_carrier'] ?? [];
                 if (!empty($carrier['name'])) $carriers[$carrier['name']] = $carrier;
             }
+            $duration = $this->minutes($slice['duration'] ?? null);
+            $durationMinutes += $duration;
             $slices[] = [
+                'checked_bags' => $this->minimumBaggage($segments, $passengerCount, 'checked'),
+                'carry_on_bags' => $this->minimumBaggage($segments, $passengerCount, 'carry_on'),
                 'origin' => $first['origin']['iata_code'] ?? '',
                 'destination' => $last['destination']['iata_code'] ?? '',
                 'departing_at' => $first['departing_at'] ?? null,
@@ -77,10 +83,37 @@ class DuffelPricing
             'expires_at' => $offer['expires_at'] ?? null,
             'passengers' => $offer['passengers'] ?? [],
             'baggage' => $baggage,
+            'checked_bag_included' => $slices !== [] && !in_array(0, array_column($slices, 'checked_bags'), true),
+            'duration_minutes' => $durationMinutes ?: PHP_INT_MAX,
+            'change_conditions' => $offer['conditions']['change_before_departure'] ?? null,
+            'refund_conditions' => $offer['conditions']['refund_before_departure'] ?? null,
             'changeable' => !empty($offer['conditions']['change_before_departure']['allowed']),
             'refundable' => !empty($offer['conditions']['refund_before_departure']['allowed']),
             'payment_requires_instant' => (bool) ($offer['payment_requirements']['requires_instant_payment'] ?? true),
         ];
+    }
+
+    private function minimumBaggage(array $segments, int $passengerCount, string $type): int
+    {
+        if (!$segments || !$passengerCount) return 0;
+
+        $allowances = [];
+        foreach ($segments as $segment) {
+            $passengers = $segment['passengers'] ?? [];
+            if (count($passengers) !== $passengerCount) return 0;
+
+            foreach ($passengers as $passenger) {
+                $quantity = 0;
+                foreach ($passenger['baggages'] ?? [] as $item) {
+                    if (($item['type'] ?? null) === $type) {
+                        $quantity = max($quantity, (int) ($item['quantity'] ?? 0));
+                    }
+                }
+                $allowances[] = $quantity;
+            }
+        }
+
+        return min($allowances);
     }
 
     public function minutes(?string $duration): int
