@@ -31,22 +31,55 @@ document.querySelectorAll('[data-passenger-wizard]').forEach((form) => {
     if (!panels.length || !progress || !previous || !next || !review || !actions) return;
     const last = panels.length - 1;
     let step = 0;
+    let returnToReview = false;
+    const nextText = next.textContent;
 
     function render(focus = false) {
         panels.forEach((panel, index) => { panel.hidden = index !== step; });
-        previous.hidden = step === 0;
+        previous.hidden = step === 0 && !returnToReview;
         next.hidden = step === last;
+        next.textContent = returnToReview
+            ? (panels[last].querySelector('h2')?.textContent || nextText)
+            : (panels[step].dataset.nextLabel || nextText);
+        for (const label of form.querySelectorAll('[data-phase-label]')) {
+            if (label.dataset.phaseLabel === panels[step].dataset.checkoutPhase) label.setAttribute('aria-current', 'step');
+            else label.removeAttribute('aria-current');
+        }
         progress.textContent = `${step + 1} / ${panels.length}`;
         if (step === last) {
+            const itinerary = form.closest('.kn-checkout-grid')?.querySelector('.kn-checkout-offer-details');
+            if (itinerary) itinerary.open = true;
             const fields = new FormData(form);
-            const contact = document.createElement('li');
-            contact.textContent = [fields.get('first_name'), fields.get('last_name'), fields.get('email'), fields.get('phone')].filter(Boolean).join(' · ');
-            review.replaceChildren(contact);
-            for (let index = 0; index < last - 1; index++) {
-                const get = (name) => fields.get(`passengers[${index}][${name}]`);
+            function reviewItem(text, editLabel, panelIndex) {
                 const item = document.createElement('li');
-                item.textContent = `${get('given_name')} ${get('family_name')} · ${get('born_on')}`;
-                review.append(item);
+                const summary = document.createElement('span');
+                summary.textContent = text;
+                item.append(summary);
+                if (editLabel && panelIndex >= 0) {
+                    const edit = document.createElement('button');
+                    edit.type = 'button';
+                    edit.textContent = editLabel;
+                    edit.addEventListener('click', () => {
+                        step = panelIndex;
+                        returnToReview = true;
+                        render(true);
+                    });
+                    item.append(edit);
+                }
+                return item;
+            }
+
+            const contact = [fields.get('first_name'), fields.get('last_name'), fields.get('email'), fields.get('phone')].filter(Boolean).join(' · ');
+            review.replaceChildren(reviewItem(contact, form.dataset.editContact, 0));
+            const travelers = [...form.querySelectorAll('[data-traveler-index]')];
+            const travelerIndexes = travelers.length
+                ? travelers.map((traveler) => traveler.dataset.travelerIndex)
+                : Array.from({length: last - 1}, (_, index) => index);
+            for (const index of travelerIndexes) {
+                const get = (name) => fields.get(`passengers[${index}][${name}]`);
+                const panelIndex = panels.findIndex((panel) => panel.dataset.travelerIndex === String(index));
+                const edit = form.dataset.editTraveler ? `${form.dataset.editTraveler} ${Number(index) + 1}` : '';
+                review.append(reviewItem(`${get('given_name')} ${get('family_name')} · ${get('born_on')}`, edit, panelIndex));
             }
         }
         if (focus) {
@@ -62,11 +95,18 @@ document.querySelectorAll('[data-passenger-wizard]').forEach((form) => {
         return [...panel.querySelectorAll('input, select')].find((field) => !field.checkValidity());
     }
 
+    function reportInvalid(field) {
+        const disclosure = field.closest('details');
+        if (disclosure) disclosure.open = true;
+        field.reportValidity();
+    }
+
     function advance() {
         const invalid = valid(panels[step]);
-        if (invalid) return invalid.reportValidity();
+        if (invalid) return reportInvalid(invalid);
         if (step < last) {
-            step++;
+            step = returnToReview ? last : step + 1;
+            returnToReview = false;
             render(true);
         }
     }
@@ -74,8 +114,9 @@ document.querySelectorAll('[data-passenger-wizard]').forEach((form) => {
     form.noValidate = true;
     actions.hidden = false;
     previous.addEventListener('click', () => {
-        if (step > 0) {
-            step--;
+        if (step > 0 || returnToReview) {
+            step = returnToReview ? last : step - 1;
+            returnToReview = false;
             render(true);
         }
     });
@@ -92,7 +133,7 @@ document.querySelectorAll('[data-passenger-wizard]').forEach((form) => {
             event.preventDefault();
             step = index;
             render(true);
-            invalid.reportValidity();
+            reportInvalid(invalid);
             return;
         }
         if (form.dataset.submitting === 'true') {
