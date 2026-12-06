@@ -493,3 +493,51 @@
     border-bottom: 1px solid var(--kn-booking-border);
 }
 .kn-confirmation-breakdown dd { min-width: 0; text-align: end; font-size: 13px; font-weight: 600; }
+
+.kn-checkout-grid:has(.kn-checkout-form) { grid-template-columns: minmax(0, 1.1fr) minmax(290px, .9fr); }
+.kn-checkout-progress ol { flex: 1; }
+.kn-checkout-progress li {
+    flex: 1;
+    justify-content: center;
+    padding: 6px 10px;
+    border-radius: 9px;
+    background: #f7f6fa;
+    text-align: center;
+}
+.kn-checkout-traveler-step > h2 { margin: 0 0 12px; font-size: 1.15rem; }
+.kn-checkout-offer-details { margin: 12px 0; }
+.kn-checkout-offer-details summary { color: var(--kn-booking-accent); font-weight: 600; cursor: pointer; }
+.kn-checkout-offer-details .kn-checkout-itinerary { margin-top: 8px; }
+.kn-checkout-fare {
+    margin: 0 0 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--kn-booking-border);
+}
+.kn-checkout-fare div { display: flex; justify-content: space-between; gap: 8px 14px; padding: 3px 0; }
+.kn-checkout-fare dt { font-weight: 500; }
+.kn-checkout-fare dd { margin: 0; white-space: nowrap; }
+.kn-checkout-expiry, .kn-checkout-fare-rule { margin: 10px 0 0; color: var(--kn-booking-muted); font-size: 12px; }
+
+@media (max-width: 900px) {
+    .kn-checkout-grid:has(.kn-checkout-form) { grid-template-columns: minmax(0, 1fr); }
+}
+.kn-checkout-traveler-contact { margin-top: 14px; }
+.kn-checkout-traveler-contact summary { color: var(--kn-booking-accent); cursor: pointer; font-weight: 600; }
+.kn-checkout-traveler-contact[open] summary { margin-bottom: 10px; }
+.kn-checkout-form [data-review-travelers] { list-style: none; padding: 0; }
+.kn-checkout-form [data-review-travelers] li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--kn-booking-border);
+}
+.kn-checkout-form [data-review-travelers] button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--kn-booking-accent);
+    font-weight: 600;
+}
