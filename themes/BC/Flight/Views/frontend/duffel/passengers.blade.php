@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @push('css')
-    <link rel="stylesheet" href="{{ asset('module/flight/css/duffel.css?_ver='.config('app.asset_version').'&checkout=3') }}">
+    <link rel="stylesheet" href="{{ asset('module/flight/css/duffel.css?_ver='.config('app.asset_version').'&checkout=4') }}">
 @endpush
 @section('content')
 @php
@@ -83,19 +83,33 @@
         <section class="kn-checkout-panel" data-passenger-step data-passenger-review data-checkout-phase="review">
             <h2>{{ $reviewBookingLabel }}</h2>
             <ul class="kn-checkout-review" data-review-travelers></ul>
-            <section class="kn-checkout-method" aria-labelledby="kn-booking-method">
-                <i class="fa fa-credit-card" aria-hidden="true"></i>
-                <div>
-                    <h3 id="kn-booking-method">{{ __('Payment method') }} · Multicaixa</h3>
-                    @if(config('services.duffel.simulate_payments'))
-                        <p>{{ __('This button simulates the Multicaixa payment callback. No real payment or payment reference will be created.') }}</p>
-                    @else
+            @if(!empty($paymentOptions))
+                @php
+                    $selectedMethod = old('payment_method', $defaultPaymentOption);
+                    $paymentIcons = ['visa' => 'fa-cc-visa', 'multicaixa_express' => 'fa-mobile', 'viaja_ja_pague_depois' => 'fa-calendar'];
+                @endphp
+                <fieldset class="kn-checkout-payment-methods">
+                    <legend>{{ __('Payment method') }}</legend>
+                    @foreach($paymentOptions as $id => $label)
+                        <label class="kn-checkout-payment-option">
+                            <input type="radio" name="payment_method" value="{{ $id }}"
+                                   @checked($selectedMethod === $id) required>
+                            <i class="fa {{ $paymentIcons[$id] ?? 'fa-credit-card' }}" aria-hidden="true"></i>
+                            <span>{{ $label }}</span>
+                        </label>
+                    @endforeach
+                </fieldset>
+            @else
+                <section class="kn-checkout-method" aria-labelledby="kn-booking-method">
+                    <i class="fa fa-credit-card" aria-hidden="true"></i>
+                    <div>
+                        <h3 id="kn-booking-method">{{ __('Payment method') }} · Multicaixa Express</h3>
                         <p>{{ __('A Multicaixa reference will be created in ProxyPay sandbox. No real payment will be taken.') }}</p>
-                    @endif
-                </div>
-            </section>
+                    </div>
+                </section>
+            @endif
             <label class="duffel-terms kn-checkout-terms"><input type="checkbox" name="accept_terms" value="1" required> {{ __('I have read and accept the terms and conditions.') }}</label>
-            <button type="submit" class="btn btn-primary kn-checkout-primary">{{ config('services.duffel.simulate_payments') ? $confirmWithoutPaymentLabel : __('Continue to Multicaixa sandbox') }}</button>
+            <button type="submit" class="btn btn-primary kn-checkout-primary">{{ !empty($paymentOptions) ? $confirmWithoutPaymentLabel : __('Continue to Multicaixa sandbox') }}</button>
         </section>
         <div data-wizard-actions hidden class="kn-checkout-actions">
             <button type="button" class="btn btn-outline-primary" data-step-back>‹ {{ __('Previous') }}</button>
