@@ -1,50 +1,5 @@
 (function(){
     'use strict';
-    document.querySelectorAll('[data-suggest-url]').forEach(function(input){
-        var box=document.querySelector('[data-for="'+input.id+'"]');
-        if(!box)return;
-        var timer;
-        var active=-1;
-        input.addEventListener('input',function(){
-            window.clearTimeout(timer);
-            var query=input.value.trim();
-            active=-1;
-            box.replaceChildren();
-            if(query.length<2){box.innerHTML='';return;}
-            timer=window.setTimeout(function(){
-                fetch(input.dataset.suggestUrl+'?query='+encodeURIComponent(query),{headers:{'Accept':'application/json'}})
-                    .then(function(response){return response.ok?response.json():{data:[]};})
-                    .then(function(result){
-                        if(input.value.trim()!==query || document.activeElement!==input)return;
-                        box.innerHTML='';
-                        (result.data||[]).slice(0,8).forEach(function(place){
-                            if(!place.iata_code)return;
-                            var button=document.createElement('button');
-                            button.type='button';
-                            button.textContent=(place.name||place.city_name||place.iata_code)+' · '+place.iata_code;
-                            button.addEventListener('click',function(){input.value=place.iata_code;box.innerHTML='';});
-                            box.appendChild(button);
-                        });
-                    }).catch(function(){box.innerHTML='';});
-            },250);
-        });
-        input.addEventListener('keydown',function(event){
-            var buttons=box.querySelectorAll('button');
-            if(event.key==='Escape'){box.replaceChildren();active=-1;return;}
-            if(!buttons.length)return;
-            if(event.key==='ArrowDown'||event.key==='ArrowUp'){
-                event.preventDefault();
-                active=(active<0&&event.key==='ArrowUp')?buttons.length-1:(active+(event.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length;
-                buttons.forEach(function(button,index){button.classList.toggle('active',index===active);});
-                buttons[active].scrollIntoView({block:'nearest'});
-            }
-            if(event.key==='Enter'&&active>=0){event.preventDefault();buttons[active].click();active=-1;}
-        });
-        document.addEventListener('click',function(event){if(!box.contains(event.target)&&event.target!==input)box.innerHTML='';});
-    });
-    document.querySelectorAll('[data-destination]').forEach(function(button){
-        button.addEventListener('click',function(){var dest=document.getElementById('duffel-destination');if(dest){dest.value=button.dataset.destination;dest.focus();}});
-    });
     document.querySelectorAll('[data-countdown]').forEach(function(el){
         var end=Date.parse(el.dataset.countdown);
         if(!Number.isFinite(end))return;
@@ -53,14 +8,6 @@
         update();window.setInterval(update,1000);
     });
 })();
-
-document.querySelectorAll('[data-swap-airports]').forEach((button) => {
-    button.addEventListener('click', () => {
-        const origin = document.getElementById('duffel-origin');
-        const destination = document.getElementById('duffel-destination');
-        if (origin && destination) [origin.value, destination.value] = [destination.value, origin.value];
-    });
-});
 
 document.querySelectorAll('[data-carrier-logo]').forEach((logo) => {
     const fallback = logo.parentElement.querySelector('[data-carrier-fallback]');

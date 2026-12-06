@@ -17,7 +17,7 @@
                 <h1 class="text-heading text-center">{{$title}}</h1>
                 <h2 class="sub-heading text-center">{{$sub_title}}</h2>
                 <div class="g-form-control">
-                    @include('Flight::frontend.layouts.search.form-search')
+                    @include('Flight::frontend.duffel.search-form', ['searchInput' => [], 'showTestNotice' => true])
                 </div>
             </div>
         </div>

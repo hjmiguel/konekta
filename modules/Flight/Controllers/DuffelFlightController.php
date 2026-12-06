@@ -32,8 +32,10 @@ class DuffelFlightController extends Controller
     public function index(Request $request)
     {
         $searchInput = array_filter($request->only([
-            'origin', 'destination', 'departure_date', 'return_date', 'adults', 'children', 'infants', 'cabin_class', 'stops', 'checked_bag',
+            'trip_type', 'origin', 'destination', 'departure_date', 'return_date', 'adults', 'children', 'infants', 'cabin_class', 'stops', 'checked_bag',
         ]), 'is_string');
+        $legs = $request->query('legs', []);
+        $searchInput['legs'] = is_array($legs) ? array_slice($legs, 0, 3) : [];
         return view('Flight::frontend.duffel.search', [
             'testMode' => true,
             'popularDestinations' => [
@@ -74,10 +76,16 @@ class DuffelFlightController extends Controller
             'max_price' => ['nullable', 'numeric', 'min:0'],
             'sort' => ['nullable', 'in:cheapest,highest,fastest'],
             'page' => ['nullable', 'integer', 'min:1', 'max:1000'],
-            'origin' => ['required', 'regex:/^[A-Z]{3}$/'],
-            'destination' => ['required', 'regex:/^[A-Z]{3}$/', 'different:origin'],
+            'trip_type' => ['nullable', 'in:round_trip,one_way,multi_city'],
+            'origin' => ['required', 'regex:/\A[A-Z]{3}\z/i'],
+            'destination' => ['required', 'regex:/\A[A-Z]{3}\z/i'],
             'departure_date' => ['required', 'date', 'after_or_equal:today'],
-            'return_date' => ['nullable', 'date', 'after_or_equal:departure_date'],
+            'return_date' => ['exclude_if:trip_type,one_way,multi_city', 'required_if:trip_type,round_trip', 'nullable', 'date', 'after_or_equal:departure_date'],
+            'legs' => ['exclude_unless:trip_type,multi_city', 'required', 'array', 'list', 'min:1', 'max:3'],
+            'legs.*' => ['array:origin,destination,departure_date', 'required'],
+            'legs.*.origin' => ['required', 'regex:/\A[A-Z]{3}\z/i'],
+            'legs.*.destination' => ['required', 'regex:/\A[A-Z]{3}\z/i'],
+            'legs.*.departure_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'adults' => ['required', 'integer', 'min:1', 'max:9'],
             'children' => ['nullable', 'integer', 'min:0', 'max:8'],
             'infants' => ['nullable', 'integer', 'min:0', 'max:8'],
@@ -87,9 +95,6 @@ class DuffelFlightController extends Controller
             return redirect()->route('flight.search')->withInput()->withErrors($validator);
         }
         $validated = $validator->validated();
-        if ($request->isMethod('post')) {
-            return redirect()->route('flight.duffel.results', $validated, 303);
-        }
         $adults = (int) $validated['adults'];
         $children = (int) ($validated['children'] ?? 0);
         $infants = (int) ($validated['infants'] ?? 0);
@@ -97,14 +102,39 @@ class DuffelFlightController extends Controller
             return redirect()->route('flight.search')->withInput()->withErrors(['adults' => __('Duffel allows up to 9 passengers and one infant per adult.')]);
         }
 
-        $slices = [[
-            'origin' => strtoupper($validated['origin']),
-            'destination' => strtoupper($validated['destination']),
-            'departure_date' => $validated['departure_date'],
-        ]];
-        if (!empty($validated['return_date'])) {
-            $slices[] = ['origin' => strtoupper($validated['destination']), 'destination' => strtoupper($validated['origin']), 'departure_date' => $validated['return_date']];
+        $requestedLegs = [
+            array_intersect_key($validated, array_flip(['origin', 'destination', 'departure_date'])),
+            ...($validated['legs'] ?? []),
+        ];
+        $slices = [];
+        $previousDate = null;
+        foreach ($requestedLegs as $index => $leg) {
+            $origin = strtoupper($leg['origin']);
+            $destination = strtoupper($leg['destination']);
+            $fieldPrefix = $index === 0 ? '' : 'legs.'.($index - 1).'.';
+            if ($origin === $destination) {
+                return redirect()->route('flight.search')->withInput()
+                    ->withErrors([$fieldPrefix.'destination' => __('Choose a different destination.')]);
+            }
+            $date = Carbon::parse($leg['departure_date'])->toDateString();
+            if ($previousDate !== null && $date < $previousDate) {
+                return redirect()->route('flight.search')->withInput()
+                    ->withErrors([$fieldPrefix.'departure_date' => __('Choose a date on or after the previous flight.')]);
+            }
+            $slices[] = ['origin' => $origin, 'destination' => $destination, 'departure_date' => $date];
+            $previousDate = $date;
         }
+        if (!empty($validated['return_date'])) {
+            $slices[] = [
+                'origin' => $slices[0]['destination'],
+                'destination' => $slices[0]['origin'],
+                'departure_date' => Carbon::parse($validated['return_date'])->toDateString(),
+            ];
+        }
+        if ($request->isMethod('post')) {
+            return redirect()->route('flight.duffel.results', $validated, 303);
+        }
+
         $passengers = [];
         for ($i = 0; $i < $adults; $i++) $passengers[] = ['type' => 'adult'];
         for ($i = 0; $i < $children; $i++) $passengers[] = ['type' => 'child'];
@@ -195,7 +225,7 @@ class DuffelFlightController extends Controller
                 'results' => $results,
                 'offerRequestId' => $requestData['id'] ?? '',
                 'searchInput' => $validated,
-                'searchPayload' => $payload['data'],
+                'itinerary' => $slices,
                 'airlines' => $airlines,
             ]);
         } catch (\Throwable $e) {
