@@ -86,7 +86,7 @@
             @if(!empty($paymentOptions))
                 @php
                     $selectedMethod = old('payment_method', $defaultPaymentOption);
-                    $paymentIcons = ['visa' => 'fa-cc-visa', 'multicaixa_express' => 'fa-mobile', 'viaja_ja_pague_depois' => 'fa-calendar'];
+                    $paymentIcons = ['visa' => 'fa-cc-visa', 'multicaixa_express' => 'fa-barcode', 'viaja_ja_pague_depois' => 'fa-calendar'];
                 @endphp
                 <fieldset class="kn-checkout-payment-methods">
                     <legend>{{ __('Payment method') }}</legend>
@@ -103,7 +103,7 @@
                 <section class="kn-checkout-method" aria-labelledby="kn-booking-method">
                     <i class="fa fa-credit-card" aria-hidden="true"></i>
                     <div>
-                        <h3 id="kn-booking-method">{{ __('Payment method') }} · Multicaixa Express</h3>
+                        <h3 id="kn-booking-method">{{ __('Payment method') }} · {{ $referencePaymentLabel }}</h3>
                         <p>{{ __('A Multicaixa reference will be created in ProxyPay sandbox. No real payment will be taken.') }}</p>
                     </div>
                 </section>
