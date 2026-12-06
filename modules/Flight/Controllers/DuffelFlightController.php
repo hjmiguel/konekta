@@ -18,9 +18,11 @@ use RuntimeException;
 
 class DuffelFlightController extends Controller
 {
+    private const REFERENCE_PAYMENT_LABEL = 'Referência Multicaixa';
+
     private const PAYMENT_SIMULATION_METHODS = [
         'visa' => 'Visa',
-        'multicaixa_express' => 'Multicaixa Express',
+        'multicaixa_express' => self::REFERENCE_PAYMENT_LABEL,
         'viaja_ja_pague_depois' => 'Viaja Já, Pague Depois',
     ];
 
@@ -263,6 +265,7 @@ class DuffelFlightController extends Controller
                 'profile' => $profile,
                 'paymentOptions' => $this->canSimulatePayment() ? self::PAYMENT_SIMULATION_METHODS : [],
                 'defaultPaymentOption' => self::DEFAULT_SIMULATION_METHOD,
+                'referencePaymentLabel' => self::REFERENCE_PAYMENT_LABEL,
             ]);
         } catch (\Throwable $e) {
             return redirect()->route('flight.search')->with('error', __('This flight offer is no longer available. Search again.'));
