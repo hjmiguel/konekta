@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @push('css')
-    <link rel="stylesheet" href="{{ asset('module/flight/css/duffel.css?_ver='.config('app.asset_version')) }}">
+    <link rel="stylesheet" href="{{ asset('module/flight/css/duffel.css') }}?v={{ config('app.asset_version') }}-results-1">
 @endpush
 @section('content')
 <main class="duffel-flights container py-5">
@@ -14,77 +14,187 @@
             @foreach($popularDestinations as $place)<button type="button" class="duffel-destination-chip" data-destination="{{ $place['code'] }}">{{ $place['name'] }} · {{ $place['code'] }}</button>@endforeach
         </div></section>
     @else
-        <header class="duffel-heading">
-            <h1>{{ implode(' / ', array_map(fn ($leg) => $leg['origin'].' → '.$leg['destination'], $itinerary)) }}</h1>
-            <p>{{ implode(' · ', array_column($itinerary, 'departure_date')) }}</p>
-            <a href="{{ route('flight.search', collect($searchInput)->except('page')->all()) }}">{{ __('Change search') }}</a>
-        </header>
-        <section class="duffel-results" aria-live="polite">
-            <div class="duffel-results-heading"><h2>{{ __('Available flights') }} <small>{{ $results->total() }}</small></h2>
-                <form method="get" action="{{ route('flight.duffel.results') }}" class="duffel-filter-form">
-                    @foreach(\Illuminate\Support\Arr::dot(collect($searchInput)->only(['trip_type', 'origin', 'destination', 'departure_date', 'return_date', 'legs', 'adults', 'children', 'infants', 'cabin_class'])->all()) as $key => $value)
-                        @php $name = preg_replace('/\.([^.]+)/', '[$1]', $key); @endphp
-                        @if(is_scalar($value))
-                            <input type="hidden" name="{{ $name }}" value="{{ $value }}">
-                        @endif
-                    @endforeach
-                    <label>{{ __('Stops') }} <select name="stops"><option value="any">{{ __('Any') }}</option><option value="0" @selected(request('stops')==='0')>{{ __('Direct') }}</option><option value="1" @selected(request('stops')==='1')>{{ __('Up to 1 stop') }}</option><option value="2" @selected(request('stops')==='2')>{{ __('Up to 2 stops') }}</option></select></label>
-                    <label>{{ __('Airline') }} <select name="airline"><option value="">{{ __('Any airline') }}</option>@foreach($airlines ?? [] as $code=>$name)<option value="{{ $code }}" @selected(request('airline')===$code)>{{ $name }} ({{ $code }})</option>@endforeach</select></label>
-                    <label>{{ __('Departure time') }} <select name="departure_period"><option value="any">{{ __('Any time') }}</option><option value="morning" @selected(request('departure_period')==='morning')>{{ __('Morning') }}</option><option value="afternoon" @selected(request('departure_period')==='afternoon')>{{ __('Afternoon') }}</option><option value="evening" @selected(request('departure_period')==='evening')>{{ __('Evening') }}</option><option value="night" @selected(request('departure_period')==='night')>{{ __('Night') }}</option></select></label>
-                    <label><input name="checked_bag" type="checkbox" value="1" @checked(request()->boolean('checked_bag'))> {{ __('Checked baggage included') }}</label>
-                    <label>{{ __('Min price (AOA)') }} <input name="min_price" type="number" min="0" step="any" value="{{ request('min_price') }}"></label>
-                    <label>{{ __('Max price (AOA)') }} <input name="max_price" type="number" min="0" step="any" value="{{ request('max_price') }}" style="width:120px"></label>
-                    <label>{{ __('Sort by') }} <select name="sort"><option value="cheapest" @selected(request('sort','cheapest')==='cheapest')>{{ __('Cheapest') }}</option><option value="highest" @selected(request('sort')==='highest')>{{ __('Highest price') }}</option><option value="fastest" @selected(request('sort')==='fastest')>{{ __('Fastest') }}</option></select></label>
-                    <button type="submit" class="btn btn-outline-primary">{{ __('Apply') }}</button>
-                </form>
+        @php
+            $journey = \Illuminate\Support\Arr::only($searchInput, [
+                'trip_type', 'origin', 'destination', 'departure_date', 'return_date', 'legs',
+                'adults', 'children', 'infants', 'cabin_class',
+            ]);
+            $routeLabel = implode(' / ', array_map(fn ($leg) => $leg['origin'].' → '.$leg['destination'], $itinerary));
+            $dateLabel = implode(' · ', array_map(fn ($leg) => \Carbon\Carbon::parse($leg['departure_date'])->locale(app()->getLocale())->translatedFormat('d M Y'), $itinerary));
+            $pricing = app(\Modules\Flight\Services\DuffelPricing::class);
+            $cabinLabels = ['economy' => __('Economy'), 'premium_economy' => __('Premium economy'), 'business' => __('Business'), 'first' => __('First')];
+        @endphp
+        <header class="kn-results-route">
+            <div>
+                <h1>{{ $routeLabel }}</h1>
+                <p>{{ $dateLabel }} · {{ $cabinLabels[$searchInput['cabin_class']] }}</p>
             </div>
-            @forelse($results as $offer)
-                <article class="duffel-offer-card">
-                    <div class="duffel-offer-carrier">
-                        @php $carrier = $offer['konekta_summary']['slices'][0]['carriers'][0] ?? ($offer['owner'] ?? []); @endphp
-                        @if(str_starts_with($carrier['logo_symbol_url'] ?? '', 'https://assets.duffel.com/img/airlines/'))
-                            <img src="{{ $carrier['logo_symbol_url'] }}" alt="" loading="lazy" referrerpolicy="no-referrer" data-carrier-logo>
-                        @endif
-                        <span class="duffel-carrier-mark" data-carrier-fallback>{{ substr($carrier['iata_code'] ?? '✈',0,3) }}</span>
-                        <span><strong>{{ $carrier['name'] ?? __('Airline') }}</strong><small>{{ $carrier['iata_code'] ?? '' }}</small></span>
-                    </div>
-                    <div class="duffel-offer-slices">
-                        @foreach($offer['konekta_summary']['slices'] as $slice)
-                            <div class="duffel-flight-leg">
-                                <div><strong>{{ $slice['origin'] }} → {{ $slice['destination'] }}</strong><small>{{ $slice['departing_at'] ? \Carbon\Carbon::parse($slice['departing_at'])->format('d/m H:i') : '' }} – {{ $slice['arriving_at'] ? \Carbon\Carbon::parse($slice['arriving_at'])->format('d/m H:i') : '' }}</small></div>
-                                <span>{{ $slice['stops'] === 0 ? __('Direct') : trans_choice(':count stop|:count stops',$slice['stops'],['count'=>$slice['stops']]) }}</span>
-                                <small>{{ app(\Modules\Flight\Services\DuffelPricing::class)->formatDuration($slice['duration'] ?? null) }}</small>
-                                <small>{{ __('Carry-on baggage') }}: {{ $slice['carry_on_bags'] ?: __('Check fare conditions') }} · {{ __('Checked baggage') }}: {{ $slice['checked_bags'] ?: __('Check fare conditions') }}</small>
-                                @foreach($slice['carriers'] as $segmentCarrier)<small class="duffel-operating-carrier">{{ __('Operated by') }} {{ $segmentCarrier['name'] }}</small>@endforeach
-                            </div>
+            <details class="kn-results-edit">
+                <summary>{{ __('Change search') }}</summary>
+                @include('Flight::frontend.duffel.search-form')
+            </details>
+        </header>
+
+        <div class="kn-results-grid">
+            <aside class="kn-results-sidebar">
+                <details open>
+                    <summary>{{ __('Filters') }}</summary>
+                    <form id="kn-results-filters" method="get" action="{{ route('flight.duffel.results') }}">
+                        @foreach(\Illuminate\Support\Arr::dot($journey) as $key => $value)
+                            @if(is_scalar($value))
+                                <input type="hidden" name="{{ preg_replace('/\.([^.]+)/', '[$1]', $key) }}" value="{{ $value }}">
+                            @endif
                         @endforeach
+
+                        <fieldset class="kn-results-stops">
+                            <legend>{{ __('Stops') }}</legend>
+                            @foreach(['any' => __('Any'), 0 => __('Direct'), 1 => __('Up to 1 stop'), 2 => __('Up to 2 stops')] as $value => $label)
+                                <label><input type="radio" name="stops" value="{{ $value }}" @checked((string) $value === request('stops', 'any'))> {{ $label }}</label>
+                            @endforeach
+                        </fieldset>
+                        <label>
+                            {{ __('Airline') }}
+                            <select name="airline">
+                                <option value="">{{ __('Any airline') }}</option>
+                                @foreach($airlines ?? [] as $code => $name)
+                                    <option value="{{ $code }}" @selected(request('airline') === $code)>{{ $name }} ({{ $code }})</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <label>
+                            {{ __('Departure time') }}
+                            <select name="departure_period">
+                                @foreach(['any' => __('Any time'), 'morning' => __('Morning'), 'afternoon' => __('Afternoon'), 'evening' => __('Evening'), 'night' => __('Night')] as $value => $label)
+                                    <option value="{{ $value }}" @selected(request('departure_period', 'any') === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <label>{{ __('Min price (AOA)') }}<input name="min_price" type="number" min="0" step="any" value="{{ request('min_price') }}"></label>
+                        <label>{{ __('Max price (AOA)') }}<input name="max_price" type="number" min="0" step="any" value="{{ request('max_price') }}"></label>
+                        <label class="kn-results-checkbox"><input name="checked_bag" type="checkbox" value="1" @checked(request()->boolean('checked_bag'))> {{ __('Checked baggage included') }}</label>
+                        <div class="kn-results-filter-actions">
+                            <button type="submit" class="btn btn-primary">{{ __('Apply') }}</button>
+                            <a href="{{ route('flight.duffel.results', $journey) }}">{{ __('Reset') }}</a>
+                        </div>
+                    </form>
+                </details>
+            </aside>
+
+            <section class="kn-results-list" aria-labelledby="kn-results-title">
+                <header class="kn-results-list-heading">
+                    <h2 id="kn-results-title">{{ __('Available flights') }} <span>{{ $results->total() }}</span></h2>
+                    <div class="kn-results-sort">
+                        <label for="kn-results-order">{{ __('Sort by') }}</label>
+                        <select id="kn-results-order" name="sort" form="kn-results-filters">
+                            <option value="cheapest" @selected(request('sort', 'cheapest') === 'cheapest')>{{ __('Cheapest') }}</option>
+                            <option value="fastest" @selected(request('sort') === 'fastest')>{{ __('Fastest') }}</option>
+                            <option value="highest" @selected(request('sort') === 'highest')>{{ __('Highest price') }}</option>
+                        </select>
+                        <button class="btn btn-outline-primary" type="submit" form="kn-results-filters">{{ __('Apply') }}</button>
                     </div>
-                    <div class="duffel-offer-extras">
-                        @foreach(['change_conditions' => __('Changes'), 'refund_conditions' => __('Refund')] as $ruleKey => $ruleLabel)
-                            @php $rule = $offer['konekta_summary'][$ruleKey]; @endphp
-                            <span>{{ $ruleLabel }}: {{ !isset($rule['allowed']) ? __('Check fare conditions') : ($rule['allowed'] ? __('Allowed') : __('Not allowed')) }}
-                                @if(!empty($rule['allowed']) && isset($rule['penalty_amount'], $rule['penalty_currency']))
-                                    · {{ $rule['penalty_amount'] }} {{ $rule['penalty_currency'] }}
+                </header>
+                @forelse($results as $offer)
+                    @php
+                        $summary = $offer['konekta_summary'];
+                        $carrier = $summary['slices'][0]['carriers'][0] ?? ($offer['owner'] ?? []);
+                        $logo = $carrier['logo_symbol_url'] ?? '';
+                    @endphp
+                    <article class="kn-results-card">
+                        <div class="duffel-offer-carrier kn-results-carrier">
+                            @if(str_starts_with($logo, 'https://assets.duffel.com/img/airlines/'))
+                                <img src="{{ $logo }}" alt="" loading="lazy" referrerpolicy="no-referrer" data-carrier-logo>
+                            @endif
+                            <span class="duffel-carrier-mark" data-carrier-fallback aria-hidden="true">{{ substr($carrier['iata_code'] ?? '✈', 0, 3) }}</span>
+                            <strong>{{ $carrier['name'] ?? __('Airline') }}</strong>
+                        </div>
+
+                        <div class="kn-results-timelines">
+                            @foreach($summary['slices'] as $slice)
+                                @php
+                                    $departure = $slice['departing_at'] ? \Carbon\Carbon::parse($slice['departing_at']) : null;
+                                    $arrival = $slice['arriving_at'] ? \Carbon\Carbon::parse($slice['arriving_at']) : null;
+                                @endphp
+                                <div class="kn-results-timeline">
+                                    <div class="kn-results-endpoint">
+                                        <strong>{{ $departure?->format('H:i') ?? __('N/A') }}</strong>
+                                        <span>{{ $slice['origin'] }}</span>
+                                        <small>{{ $departure?->format('d/m') }}</small>
+                                    </div>
+                                    <div class="kn-results-duration">
+                                        <span>{{ $pricing->formatDuration($slice['duration']) }}</span>
+                                        <span class="kn-results-track" aria-hidden="true"></span>
+                                        <small>{{ $slice['stops'] === 0 ? __('Direct') : trans_choice(':count stop|:count stops', $slice['stops'], ['count' => $slice['stops']]) }}</small>
+                                    </div>
+                                    <div class="kn-results-endpoint">
+                                        <strong>{{ $arrival?->format('H:i') ?? __('N/A') }}</strong>
+                                        <span>{{ $slice['destination'] }}</span>
+                                        <small>{{ $arrival?->format('d/m') }}</small>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <div class="kn-results-fare">
+                            <strong>{{ $pricing->formatAoa($offer['konekta_price']['selling_aoa']) }}</strong>
+                            <small>{{ __('Total for :count passengers', ['count' => count($offer['passengers'] ?? [])]) }}</small>
+                            <a class="btn btn-primary" href="{{ route('flight.duffel.book', ['offerId' => $offer['id'], 'request_id' => $offerRequestId]) }}">{{ __('Select flight') }}</a>
+                        </div>
+
+                        <details class="kn-results-details">
+                            <summary>{{ __('Details') }}</summary>
+                            @foreach($summary['slices'] as $slice)
+                                <section class="kn-results-segments">
+                                    <h3>{{ $slice['origin'] }} → {{ $slice['destination'] }}</h3>
+                                    <ol>
+                                        @foreach($slice['segments'] as $segment)
+                                            @php
+                                                $airline = $segment['marketing_carrier'] ?? [];
+                                                $operator = $segment['operating_carrier']['name'] ?? null;
+                                            @endphp
+                                            <li>
+                                                <strong>{{ $segment['origin']['iata_code'] ?? '' }} → {{ $segment['destination']['iata_code'] ?? '' }}</strong>
+                                                <span>{{ $airline['name'] ?? $operator ?? '' }} {{ $airline['iata_code'] ?? '' }}{{ $segment['marketing_carrier_flight_number'] ?? '' }}</span>
+                                                @if($operator && $operator !== ($airline['name'] ?? null))
+                                                    <span>{{ __('Operated by') }} {{ $operator }}</span>
+                                                @endif
+                                                @if(!empty($segment['departing_at']) && !empty($segment['arriving_at']))
+                                                    <span>{{ \Carbon\Carbon::parse($segment['departing_at'])->format('d/m H:i') }} → {{ \Carbon\Carbon::parse($segment['arriving_at'])->format('d/m H:i') }}</span>
+                                                @endif
+                                            </li>
+                                        @endforeach
+                                    </ol>
+                                    <p>{{ __('Carry-on baggage') }} · {{ $slice['carry_on_bags'] ?: __('Check fare conditions') }}<br>
+                                        {{ __('Checked baggage') }} · {{ $slice['checked_bags'] ?: __('Check fare conditions') }}</p>
+                                </section>
+                            @endforeach
+                            <div class="kn-results-conditions">
+                                @foreach(['change_conditions' => __('Changes'), 'refund_conditions' => __('Refund')] as $key => $label)
+                                    @php $rule = $summary[$key]; @endphp
+                                    <span>{{ $label }} · {{ !isset($rule['allowed']) ? __('Check fare conditions') : ($rule['allowed'] ? __('Allowed') : __('Not allowed')) }}
+                                        @if(!empty($rule['allowed']) && isset($rule['penalty_amount'], $rule['penalty_currency']))
+                                            · {{ $rule['penalty_amount'] }} {{ $rule['penalty_currency'] }}
+                                        @endif
+                                    </span>
+                                @endforeach
+                                @if($summary['expires_at'])
+                                    <span data-countdown="{{ $summary['expires_at'] }}">{{ __('Offer expires') }} · <time>{{ \Carbon\Carbon::parse($summary['expires_at'])->diffForHumans() }}</time></span>
                                 @endif
-                            </span>
-                        @endforeach
-                        @if($offer['konekta_summary']['expires_at'])<span data-countdown="{{ $offer['konekta_summary']['expires_at'] }}">{{ __('Offer expires') }}: <time>{{ \Carbon\Carbon::parse($offer['konekta_summary']['expires_at'])->diffForHumans() }}</time></span>@endif
-                    </div>
-                    <div class="duffel-offer-buy"><strong>Kz {{ number_format($offer['konekta_price']['selling_aoa'],0,',','.') }}</strong><small>{{ __('Total for :count passengers', ['count'=>count($offer['passengers'] ?? [])]) }}</small>
-                        <a class="btn btn-primary" href="{{ route('flight.duffel.book',['offerId'=>$offer['id'],'request_id'=>$offerRequestId]) }}">{{ __('Select flight') }}</a>
-                    </div>
-                </article>
-            @empty
-                <p class="alert alert-info">{{ __('No flight offers found for those dates. Try another date or destination.') }}</p>
-            @endforelse
-            @if($results->hasPages())
-                <nav aria-label="{{ __('Results pages') }}" class="d-flex gap-3 align-items-center mt-4">
-                    @if($results->previousPageUrl())<a class="btn btn-outline-primary" href="{{ $results->previousPageUrl() }}">{{ __('Previous') }}</a>@endif
-                    <span>{{ __('Page :page', ['page' => $results->currentPage()]) }}</span>
-                    @if($results->nextPageUrl())<a class="btn btn-outline-primary" href="{{ $results->nextPageUrl() }}">{{ __('Next') }}</a>@endif
-                </nav>
-            @endif
-        </section>
+                            </div>
+                        </details>
+                    </article>
+                @empty
+                    <p class="kn-results-empty">{{ __('No flight offers found for those dates. Try another date or destination.') }}</p>
+                @endforelse
+
+                @if($results->hasPages())
+                    <nav class="kn-results-pagination" aria-label="{{ __('Results pages') }}">
+                        @if($results->previousPageUrl())<a class="btn btn-outline-primary" href="{{ $results->previousPageUrl() }}">{{ __('Previous') }}</a>@endif
+                        <span>{{ __('Page :page', ['page' => $results->currentPage()]) }}</span>
+                        @if($results->nextPageUrl())<a class="btn btn-outline-primary" href="{{ $results->nextPageUrl() }}">{{ __('Next') }}</a>@endif
+                    </nav>
+                @endif
+            </section>
+        </div>
     @endif
 </main>
 @endsection
