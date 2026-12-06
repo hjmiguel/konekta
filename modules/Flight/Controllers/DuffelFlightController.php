@@ -18,6 +18,13 @@ use RuntimeException;
 
 class DuffelFlightController extends Controller
 {
+    private const PAYMENT_SIMULATION_METHODS = [
+        'visa' => 'Visa',
+        'multicaixa_express' => 'Multicaixa Express',
+        'viaja_ja_pague_depois' => 'Viaja Já, Pague Depois',
+    ];
+
+    private const DEFAULT_SIMULATION_METHOD = 'multicaixa_express';
     private DuffelClient $client;
     private DuffelPricing $pricing;
     private DuffelBookingService $bookings;
@@ -254,6 +261,8 @@ class DuffelFlightController extends Controller
                 'summary' => $this->pricing->summary($offer),
                 'offerRequestId' => (string) $request->query('request_id', ''),
                 'profile' => $profile,
+                'paymentOptions' => $this->canSimulatePayment() ? self::PAYMENT_SIMULATION_METHODS : [],
+                'defaultPaymentOption' => self::DEFAULT_SIMULATION_METHOD,
             ]);
         } catch (\Throwable $e) {
             return redirect()->route('flight.search')->with('error', __('This flight offer is no longer available. Search again.'));
@@ -262,6 +271,7 @@ class DuffelFlightController extends Controller
 
     public function storeBooking(Request $request)
     {
+        $simulatePayment = $this->canSimulatePayment();
         $validated = $request->validate([
             'offer_id' => ['required', 'string', 'max:80'],
             'offer_request_id' => ['nullable', 'string', 'max:80'],
@@ -283,6 +293,9 @@ class DuffelFlightController extends Controller
             'passengers.*.passport_expires_on' => ['nullable', 'date', 'after:today'],
             'passengers.*.passport_issuing_country' => ['nullable', 'string', 'size:2'],
             'accept_terms' => ['accepted'],
+            'payment_method' => $simulatePayment
+                ? ['nullable', 'string', 'in:'.implode(',', array_keys(self::PAYMENT_SIMULATION_METHODS))]
+                : ['prohibited'],
         ]);
 
         try {
@@ -328,7 +341,9 @@ class DuffelFlightController extends Controller
                 'nif' => auth()->user()->nif ?? null,
             ]);
 
-            if (config('services.duffel.mode') === 'test' && (bool) config('services.duffel.simulate_payments')) {
+            if ($simulatePayment) {
+                $booking->addMeta('duffel_simulated_payment_method', $validated['payment_method'] ?? self::DEFAULT_SIMULATION_METHOD);
+
                 return redirect()->to(URL::temporarySignedRoute('flight.duffel.simulate.show', now()->addHours(2), ['booking' => $booking->id]));
             }
 
@@ -356,16 +371,26 @@ class DuffelFlightController extends Controller
         }
     }
 
+    private function canSimulatePayment(): bool
+    {
+        return config('services.duffel.mode') === 'test' && (bool) config('services.duffel.simulate_payments');
+    }
+
     public function showSimulatedPayment(Booking $booking)
     {
-        abort_unless(config('services.duffel.mode') === 'test' && (bool) config('services.duffel.simulate_payments'), 404);
+        abort_unless($this->canSimulatePayment(), 404);
         abort_unless($booking->getMeta('duffel_simulated_payment') === '1' && $booking->getMeta('duffel_flight_order_id'), 404);
-        return view('Flight::frontend.duffel.payment-simulation', ['booking' => $booking]);
+        $method = $booking->getMeta('duffel_simulated_payment_method', self::DEFAULT_SIMULATION_METHOD);
+
+        return view('Flight::frontend.duffel.payment-simulation', [
+            'booking' => $booking,
+            'paymentMethodLabel' => self::PAYMENT_SIMULATION_METHODS[$method] ?? self::PAYMENT_SIMULATION_METHODS[self::DEFAULT_SIMULATION_METHOD],
+        ]);
     }
 
     public function simulatePayment(Request $request, Booking $booking)
     {
-        abort_unless(config('services.duffel.mode') === 'test' && (bool) config('services.duffel.simulate_payments'), 404);
+        abort_unless($this->canSimulatePayment(), 404);
         abort_unless($booking->getMeta('duffel_simulated_payment') === '1' && $booking->getMeta('duffel_flight_order_id'), 404);
 
         $integration = $this->bookings->orderForBooking($booking);

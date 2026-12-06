@@ -541,3 +541,39 @@
     color: var(--kn-booking-accent);
     font-weight: 600;
 }
+
+.kn-checkout-payment-methods {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 9px;
+    padding: 0;
+    margin: 14px 0 0;
+    border: 0;
+}
+
+.kn-checkout-payment-methods legend {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    font-weight: 650;
+}
+
+.kn-checkout-payment-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 55px;
+    margin: 0;
+    padding: 10px;
+    border: 1px solid var(--kn-booking-border);
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.kn-checkout-payment-option i { color: var(--kn-booking-accent); font-size: 17px; }
+
+.kn-checkout-payment-option:has(input:checked) {
+    border-color: var(--kn-booking-accent);
+    background: var(--kn-booking-tint);
+}
