@@ -256,3 +256,191 @@
     .kn-results-fare small { grid-column: 1; }
     .kn-results-fare .btn { grid-column: 2; grid-row: 1 / 3; margin: 0; }
 }
+
+.kn-checkout,
+.kn-checkout-confirmation {
+    --kn-booking-accent: #a91646;
+    --kn-booking-muted: #5d6170;
+    --kn-booking-border: #e8e2e8;
+    --kn-booking-tint: #fff1f6;
+}
+
+.kn-checkout-header,
+.kn-confirmation-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    margin-bottom: 20px;
+}
+
+.kn-checkout-header h1 { margin: 4px 0 0; font-size: clamp(1.45rem, 3vw, 2rem); }
+.kn-checkout-back { color: var(--kn-booking-accent); font-weight: 600; }
+
+.kn-checkout-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 345px);
+    align-items: start;
+    gap: 24px;
+}
+
+.kn-checkout-panel,
+.kn-checkout-confirmation {
+    padding: 20px;
+    margin: 0 0 12px;
+    background: #fff;
+    border: 1px solid var(--kn-booking-border);
+    border-radius: 16px;
+}
+
+.kn-checkout-panel h2,
+.kn-checkout-panel h3 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 650; }
+.kn-checkout-form { min-width: 0; max-width: none; }
+.kn-checkout-form :is(input:not([type="checkbox"]), select) { min-width: 0; width: 100%; }
+.kn-checkout :is(button, input, select, summary):focus-visible {
+    outline: 2px solid var(--kn-booking-accent);
+    outline-offset: 2px;
+}
+.kn-checkout :is(input, select) { accent-color: var(--kn-booking-accent); }
+
+.kn-checkout-progress {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: var(--kn-booking-muted);
+}
+
+.kn-checkout-progress ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.kn-checkout-progress li {
+    display: flex;
+    align-items: center;
+    padding: 3px 8px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+}
+
+.kn-checkout-form:has([data-checkout-phase][hidden]):has([data-checkout-phase="contact"]:not([hidden])) [data-phase-label="contact"],
+.kn-checkout-form:has([data-checkout-phase][hidden]):has([data-checkout-phase="travelers"]:not([hidden])) [data-phase-label="travelers"],
+.kn-checkout-form:has([data-checkout-phase][hidden]):has([data-checkout-phase="review"]:not([hidden])) [data-phase-label="review"] {
+    border-color: #f3cfdd;
+    color: var(--kn-booking-accent);
+    background: var(--kn-booking-tint);
+    font-weight: 600;
+}
+
+.kn-checkout-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.kn-checkout-actions [data-step-next] { margin-inline-start: auto; }
+.kn-checkout .btn { min-height: 44px; }
+.kn-checkout .kn-checkout-primary { width: 100%; font-weight: 650; }
+
+.kn-checkout-summary { position: sticky; top: 16px; }
+.kn-checkout-rail-price { display: none; }
+.kn-checkout-itinerary { list-style: none; margin: 0; padding: 0; }
+.kn-checkout-itinerary li {
+    display: grid;
+    gap: 3px;
+    padding: 10px 0 11px 13px;
+    margin: 0;
+    border-inline-start: 2px solid #edcedb;
+}
+
+.kn-checkout-itinerary li + li { margin-top: 6px; }
+.kn-checkout-itinerary strong { font-size: 1.05rem; }
+.kn-checkout-itinerary li > span,
+.kn-checkout-travelers,
+.kn-confirmation-reference small,
+.kn-confirmation-paid {
+    color: var(--kn-booking-muted);
+    font-size: 13px;
+}
+
+.kn-checkout-bags { margin: 6px 0 0; font-size: 12px; }
+.kn-checkout-bags div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.kn-checkout-bags dt { font-weight: 500; }
+.kn-checkout-bags dd { margin: 0; text-align: end; color: var(--kn-booking-muted); }
+.kn-checkout-travelers { margin: 12px 0 8px; }
+
+.kn-checkout-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px 12px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--kn-booking-tint);
+    color: var(--kn-booking-accent);
+    font-weight: 600;
+}
+
+.kn-checkout-total strong { font-size: 1.17rem; white-space: nowrap; }
+.kn-checkout-review { margin: 0 0 16px; padding-inline-start: 18px; overflow-wrap: anywhere; }
+.kn-checkout-review:empty { display: none; }
+.kn-checkout-review li + li { margin-top: 5px; }
+.kn-checkout-method {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid #f3cfdd;
+    border-radius: 11px;
+    background: var(--kn-booking-tint);
+}
+
+.kn-checkout-method i { color: var(--kn-booking-accent); margin-top: 3px; }
+.kn-checkout-method p { margin: 0; font-size: 13px; color: var(--kn-booking-muted); }
+.kn-checkout-payment form { margin-top: 14px; }
+.kn-checkout-terms { font-size: 13px; }
+.kn-checkout-reference { font-weight: 650; overflow-wrap: anywhere; }
+
+.kn-confirmation-header h4 { margin: 0 0 4px; }
+.kn-confirmation-status {
+    padding: 4px 10px;
+    background: var(--kn-booking-tint);
+    color: var(--kn-booking-accent);
+    border-radius: 16px;
+    font-weight: 650;
+}
+
+.kn-confirmation-reference {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 5px 14px;
+    padding: 12px 0;
+    border-top: 1px solid var(--kn-booking-border);
+}
+
+.kn-confirmation-reference small { flex-basis: 100%; }
+.kn-confirmation-body h5 { margin: 12px 0 6px; }
+.kn-confirmation-body .kn-checkout-total { margin-top: 16px; }
+.kn-confirmation-paid { text-align: end; margin-top: 6px; }
+.kn-confirmation-price { font-size: 13px; color: var(--kn-booking-muted); }
+.kn-confirmation-price summary { cursor: pointer; }
+.kn-confirmation-price p { margin: 4px 0 0; }
+
+@media (max-width: 900px) {
+    .kn-checkout-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .kn-checkout-summary { position: static; }
+    .kn-checkout-panel { padding: 15px; }
+    .kn-checkout-rail-price { display: inline; color: var(--kn-booking-accent); font-weight: 700; }
+}
