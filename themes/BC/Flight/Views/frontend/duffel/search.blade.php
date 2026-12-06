@@ -8,39 +8,26 @@
     @include('admin.message')
     @if($results === null)
     <header class="duffel-heading"><h1>{{ __('Find flights') }}</h1><p>{{ __('Search real-time flight offers with Konekta.') }}</p></header>
-    <form method="get" action="{{ route('flight.duffel.results') }}" class="duffel-search-form" data-duffel-search>
-        <div class="duffel-field"><label for="duffel-origin">{{ __('From') }}</label><input id="duffel-origin" name="origin" value="{{ old('origin', $searchInput['origin'] ?? 'LAD') }}" maxlength="80" autocomplete="off" placeholder="{{ __('City or airport') }}" data-suggest-url="{{ route('flight.duffel.suggestions') }}" required><div class="duffel-suggestions" data-for="duffel-origin"></div></div>
-        <button type="button" class="btn btn-outline-primary" data-swap-airports aria-label="{{ __('Swap airports') }}">⇄</button>
-        <div class="duffel-field"><label for="duffel-destination">{{ __('To') }}</label><input id="duffel-destination" name="destination" value="{{ old('destination', $searchInput['destination'] ?? '') }}" maxlength="80" autocomplete="off" placeholder="{{ __('City or airport') }}" data-suggest-url="{{ route('flight.duffel.suggestions') }}" required><div class="duffel-suggestions" data-for="duffel-destination"></div></div>
-        <div class="duffel-field"><label for="duffel-departure">{{ __('Departure') }}</label><input type="date" id="duffel-departure" name="departure_date" value="{{ old('departure_date', $searchInput['departure_date'] ?? '') }}" min="{{ now()->toDateString() }}" required></div>
-        <div class="duffel-field duffel-return-field"><label for="duffel-return">{{ __('Return (optional)') }}</label><input type="date" id="duffel-return" name="return_date" value="{{ old('return_date', $searchInput['return_date'] ?? '') }}" min="{{ now()->toDateString() }}"></div>
-        <details style="grid-column:1/-1"><summary>{{ __('Travelers and cabin class') }}</summary><div class="duffel-passenger-fields">
-        <div class="duffel-field"><label for="duffel-adults">{{ __('Adults') }}</label><input type="number" id="duffel-adults" name="adults" min="1" max="9" value="{{ old('adults', $searchInput['adults'] ?? 1) }}" required></div>
-        <div class="duffel-field"><label for="duffel-children">{{ __('Children') }}</label><input type="number" id="duffel-children" name="children" min="0" max="8" value="{{ old('children', $searchInput['children'] ?? 0) }}"></div>
-        <div class="duffel-field"><label for="duffel-infants">{{ __('Infants') }}</label><input type="number" id="duffel-infants" name="infants" min="0" max="8" value="{{ old('infants', $searchInput['infants'] ?? 0) }}"></div>
-        <div class="duffel-field"><label for="duffel-cabin">{{ __('Cabin class') }}</label><select id="duffel-cabin" name="cabin_class"><option value="economy" @selected(old('cabin_class', $searchInput['cabin_class'] ?? 'economy') === 'economy')>{{ __('Economy') }}</option><option value="premium_economy" @selected(old('cabin_class', $searchInput['cabin_class'] ?? 'economy') === 'premium_economy')>{{ __('Premium economy') }}</option><option value="business" @selected(old('cabin_class', $searchInput['cabin_class'] ?? 'economy') === 'business')>{{ __('Business') }}</option><option value="first" @selected(old('cabin_class', $searchInput['cabin_class'] ?? 'economy') === 'first')>{{ __('First') }}</option></select></div>
-        </div></details>
-        <label><input name="stops" type="checkbox" value="0" @checked((string) old('stops', $searchInput['stops'] ?? 'any') === '0')> {{ __('Direct flights') }}</label>
-        <label><input name="checked_bag" type="checkbox" value="1" @checked(old('checked_bag', $searchInput['checked_bag'] ?? false))> {{ __('Checked baggage included') }}</label>
-        <button class="btn btn-primary duffel-search-button" type="submit">{{ __('Search flights') }}</button>
-    </form>
+    @include('Flight::frontend.duffel.search-form')
 
         <section class="duffel-popular"><h2>{{ __('Popular destinations from Luanda') }}</h2><div class="duffel-destination-list">
             @foreach($popularDestinations as $place)<button type="button" class="duffel-destination-chip" data-destination="{{ $place['code'] }}">{{ $place['name'] }} · {{ $place['code'] }}</button>@endforeach
         </div></section>
     @else
         <header class="duffel-heading">
-            <h1>{{ $searchInput['origin'] }} → {{ $searchInput['destination'] }}</h1>
-            <p>{{ $searchInput['departure_date'] }}{{ !empty($searchInput['return_date']) ? ' – '.$searchInput['return_date'] : '' }}</p>
+            <h1>{{ implode(' / ', array_map(fn ($leg) => $leg['origin'].' → '.$leg['destination'], $itinerary)) }}</h1>
+            <p>{{ implode(' · ', array_column($itinerary, 'departure_date')) }}</p>
             <a href="{{ route('flight.search', collect($searchInput)->except('page')->all()) }}">{{ __('Change search') }}</a>
         </header>
         <section class="duffel-results" aria-live="polite">
             <div class="duffel-results-heading"><h2>{{ __('Available flights') }} <small>{{ $results->total() }}</small></h2>
                 <form method="get" action="{{ route('flight.duffel.results') }}" class="duffel-filter-form">
-                    <input type="hidden" name="origin" value="{{ $searchPayload['slices'][0]['origin'] }}"><input type="hidden" name="destination" value="{{ $searchPayload['slices'][0]['destination'] }}">
-                    <input type="hidden" name="departure_date" value="{{ $searchPayload['slices'][0]['departure_date'] }}">
-                    @if(isset($searchPayload['slices'][1]))<input type="hidden" name="return_date" value="{{ $searchPayload['slices'][1]['departure_date'] }}">@endif
-                    <input type="hidden" name="adults" value="{{ collect($searchPayload['passengers'])->where('type','adult')->count() }}"><input type="hidden" name="children" value="{{ collect($searchPayload['passengers'])->where('type','child')->count() }}"><input type="hidden" name="infants" value="{{ collect($searchPayload['passengers'])->where('type','infant_without_seat')->count() }}"><input type="hidden" name="cabin_class" value="{{ $searchPayload['cabin_class'] }}">
+                    @foreach(\Illuminate\Support\Arr::dot(collect($searchInput)->only(['trip_type', 'origin', 'destination', 'departure_date', 'return_date', 'legs', 'adults', 'children', 'infants', 'cabin_class'])->all()) as $key => $value)
+                        @php $name = preg_replace('/\.([^.]+)/', '[$1]', $key); @endphp
+                        @if(is_scalar($value))
+                            <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                        @endif
+                    @endforeach
                     <label>{{ __('Stops') }} <select name="stops"><option value="any">{{ __('Any') }}</option><option value="0" @selected(request('stops')==='0')>{{ __('Direct') }}</option><option value="1" @selected(request('stops')==='1')>{{ __('Up to 1 stop') }}</option><option value="2" @selected(request('stops')==='2')>{{ __('Up to 2 stops') }}</option></select></label>
                     <label>{{ __('Airline') }} <select name="airline"><option value="">{{ __('Any airline') }}</option>@foreach($airlines ?? [] as $code=>$name)<option value="{{ $code }}" @selected(request('airline')===$code)>{{ $name }} ({{ $code }})</option>@endforeach</select></label>
                     <label>{{ __('Departure time') }} <select name="departure_period"><option value="any">{{ __('Any time') }}</option><option value="morning" @selected(request('departure_period')==='morning')>{{ __('Morning') }}</option><option value="afternoon" @selected(request('departure_period')==='afternoon')>{{ __('Afternoon') }}</option><option value="evening" @selected(request('departure_period')==='evening')>{{ __('Evening') }}</option><option value="night" @selected(request('departure_period')==='night')>{{ __('Night') }}</option></select></label>

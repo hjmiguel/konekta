@@ -1,0 +1,264 @@
+.kn-flight-search {
+    --flight-accent: var(--kn-rosa, #e21c5b);
+    --flight-ink: #222;
+    --flight-muted: #5d616c;
+    --flight-border: #e2e3e8;
+    --flight-surface: #f7f7fa;
+    display: grid;
+    gap: 16px;
+    padding: 20px;
+    margin: 0;
+    border: 1px solid var(--flight-border);
+    border-radius: 16px;
+    background: #fff;
+    color: var(--flight-ink);
+    box-shadow: 0 8px 24px rgb(32 24 40 / 12%);
+}
+
+.kn-flight-search [hidden] { display: none !important; }
+
+.kn-flight-search :is(input, button, select, summary):focus-visible,
+.kn-flight-types input:focus-visible + span {
+    outline: 2px solid var(--flight-accent);
+    outline-offset: 2px;
+}
+
+.kn-flight-notice {
+    margin: 0;
+    color: #765509;
+    font-size: 12px;
+}
+
+.kn-flight-toolbar,
+.kn-flight-footer,
+.kn-flight-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+}
+
+.kn-flight-toolbar,
+.kn-flight-footer { justify-content: space-between; }
+
+.kn-flight-types {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--flight-surface);
+}
+
+.kn-flight-types label { position: relative; margin: 0; }
+.kn-flight-types input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+.kn-flight-types span {
+    display: block;
+    padding: 8px 12px;
+    border-radius: 9px;
+    color: var(--flight-muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.kn-flight-types input:checked + span {
+    background: #fff;
+    color: #a91043;
+    box-shadow: 0 1px 4px rgb(32 24 40 / 15%);
+}
+
+.kn-flight-travelers { position: relative; }
+.kn-flight-travelers summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
+.kn-flight-travelers summary i { margin-inline-end: 4px; }
+
+.kn-flight-traveler-panel,
+.kn-flight-suggestions {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 6px);
+    border-radius: 12px;
+    border: 1px solid var(--flight-border);
+    background: #fff;
+    box-shadow: 0 10px 28px rgb(32 24 40 / 17%);
+}
+
+.kn-flight-traveler-panel {
+    inset-inline-end: 0;
+    width: min(290px, calc(100vw - 70px));
+    padding: 14px;
+}
+
+.kn-flight-passenger,
+.kn-flight-cabin {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 0;
+}
+
+.kn-flight-passenger small { display: block; color: var(--flight-muted); }
+
+.kn-flight-traveler-panel :is(input, select) {
+    min-height: 38px;
+    max-width: 66%;
+    padding: 4px 6px;
+    border: 1px solid var(--flight-border);
+    border-radius: 7px;
+    background: #fff;
+    color: inherit;
+}
+
+.kn-flight-stepper {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.kn-flight-stepper input {
+    width: 42px;
+    appearance: textfield;
+    text-align: center;
+}
+
+.kn-flight-stepper input::-webkit-inner-spin-button,
+.kn-flight-stepper input::-webkit-outer-spin-button { appearance: none; }
+
+.kn-flight-stepper button {
+    width: 33px;
+    min-height: 38px;
+    border: 1px solid var(--flight-border);
+    border-radius: 8px;
+    background: var(--flight-surface);
+    color: var(--flight-ink);
+    font-size: 17px;
+}
+
+.kn-flight-leg {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) auto minmax(0, 1.25fr) repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 7px;
+}
+
+.kn-flight-leg:has([data-return-field][hidden]),
+.kn-flight-legs .kn-flight-leg {
+    grid-template-columns: minmax(0, 1.25fr) auto minmax(0, 1.25fr) minmax(0, 1fr) auto;
+}
+
+.kn-flight-legs { display: grid; gap: 10px; }
+.kn-flight-place { position: relative; min-width: 0; }
+
+.kn-flight-place label,
+.kn-flight-date {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+    min-height: 68px;
+    margin: 0;
+    padding: 9px 12px;
+    border: 1px solid var(--flight-border);
+    border-radius: 10px;
+    background: var(--flight-surface);
+    color: var(--flight-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.kn-flight-leg input {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--flight-ink);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.kn-flight-swap,
+.kn-flight-remove,
+.kn-flight-add {
+    min-width: 42px;
+    min-height: 42px;
+    border: 1px solid var(--flight-border);
+    border-radius: 10px;
+    background: #fff;
+    color: #a91043;
+    font-weight: 700;
+}
+
+.kn-flight-swap,
+.kn-flight-remove { font-size: 19px; }
+
+.kn-flight-add { justify-self: start; padding: 4px 12px; }
+.kn-flight-add:hover,
+.kn-flight-remove:hover,
+.kn-flight-swap:hover { background: #fff1f6; }
+
+.kn-flight-options label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    margin: 0;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.kn-flight-options input { accent-color: var(--flight-accent); }
+
+.kn-flight-search .kn-flight-submit {
+    min-height: 48px;
+    padding: 10px 20px;
+    border-color: var(--flight-accent);
+    border-radius: 10px;
+    background: var(--flight-accent);
+    color: #fff;
+    font-weight: 600;
+}
+
+.kn-flight-submit i { margin-inline-end: 5px; }
+
+.kn-flight-suggestions {
+    inset-inline-start: 0;
+    width: max(100%, 200px);
+    max-height: 235px;
+    overflow-y: auto;
+}
+
+.kn-flight-suggestions [role="option"] {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.kn-flight-suggestions [role="option"]:hover,
+.kn-flight-suggestions [aria-selected="true"] { background: #fff1f6; }
+
+@media (max-width: 767px) {
+    .kn-flight-search { padding: 14px; }
+    .kn-flight-leg,
+    .kn-flight-leg:has([data-return-field][hidden]),
+    .kn-flight-legs .kn-flight-leg {
+        grid-template-columns: minmax(0, 1fr) 42px minmax(0, 1fr);
+    }
+
+    .kn-flight-date { grid-column: 1 / 3; }
+    .kn-flight-date[data-return-field] { grid-column: 3; }
+    .kn-flight-submit { width: 100%; }
+}
+
+@media (max-width: 480px) {
+    .kn-flight-traveler-panel { inset-inline: 0 auto; }
+    .kn-flight-place:has([data-leg-field="destination"]) .kn-flight-suggestions { inset-inline: auto 0; }
+}

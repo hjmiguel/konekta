@@ -36,6 +36,10 @@
                     <div role="tabpanel" class="tab-pane @if ($number == 0) active @endif"
                         id="bc_{{ $service_type }}">
                         @switch($service_type)
+                            @case('flight')
+                                @include('Flight::frontend.duffel.search-form', ['searchInput' => [], 'showTestNotice' => true])
+                            @break
+
                             @case('visa')
                             @case('tour')
                                 @livewire($service_type . '::search-form', ['shouldRedirect' => true])
