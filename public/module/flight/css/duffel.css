@@ -444,3 +444,52 @@
     .kn-checkout-panel { padding: 15px; }
     .kn-checkout-rail-price { display: inline; color: var(--kn-booking-accent); font-weight: 700; }
 }
+
+.kn-confirmation-header h2 { margin: 0; font-size: 1.4rem; font-weight: 650; }
+
+.kn-confirmation-statuses,
+.kn-confirmation-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    margin: 0;
+}
+
+.kn-confirmation-statuses div,
+.kn-confirmation-meta div { display: grid; gap: 4px; }
+
+.kn-confirmation-statuses dt,
+.kn-confirmation-meta dt,
+.kn-confirmation-breakdown dt {
+    color: var(--kn-booking-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.kn-confirmation-statuses dd,
+.kn-confirmation-meta dd,
+.kn-confirmation-breakdown dd { margin: 0; overflow-wrap: anywhere; }
+.kn-confirmation-meta { padding: 14px; border-radius: 10px; background: #f8f7fa; }
+.kn-confirmation-meta div { flex: 1 1 145px; }
+.kn-confirmation-meta dd { font-weight: 650; }
+
+.kn-confirmation-content {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 12px 24px;
+}
+
+.kn-confirmation-group { margin-top: 18px; }
+.kn-confirmation-group h3 { margin: 0 0 8px; font-size: 1.02rem; font-weight: 650; }
+.kn-confirmation-group .kn-checkout-itinerary + .kn-checkout-itinerary { margin-top: 10px; }
+.kn-confirmation-group .kn-checkout-total { margin-top: 0; }
+.kn-confirmation-breakdown { margin: 0 0 6px; }
+.kn-confirmation-breakdown div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--kn-booking-border);
+}
+.kn-confirmation-breakdown dd { min-width: 0; text-align: end; font-size: 13px; font-weight: 600; }
