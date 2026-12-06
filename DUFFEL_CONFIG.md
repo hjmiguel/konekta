@@ -21,6 +21,8 @@ This integration is deliberately locked to Duffel test mode. It rejects a live m
 
 The Duffel token is read only from the server environment. ProxyPay references are allowed only when the ProxyPay sandbox is enabled. The admin test settings do not allow switching to live.
 
+When you add or replace `DUFFEL_ACCESS_TOKEN_TEST`, run `php artisan config:clear` from the Konekta application directory. If the deployment normally caches Laravel configuration, rebuild it with `php artisan config:cache`. Use **Test connection** in Flight Settings, then run a public search. HTTP 401 indicates Duffel rejected the configured token. For HTTP 403, verify the token's permissions in Duffel. The flight settings display these diagnostics to authorised administrators.
+
 ## What the flow does
 
 - Searches Duffel offers and caches identical searches for five minutes.

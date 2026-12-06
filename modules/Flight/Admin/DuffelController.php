@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\AdminController;
 use Modules\Booking\Events\BookingUpdatedEvent;
 use Modules\Flight\Models\DuffelFlightOrder;
+use Modules\Flight\Services\DuffelAuthenticationException;
 use Modules\Flight\Services\DuffelClient;
 use Modules\Flight\Services\DuffelBookingService;
 
@@ -38,9 +39,11 @@ class DuffelController extends AdminController
         try {
             $this->client->testConnection();
             return response()->json(['ok' => true, 'message' => __('Duffel test connection succeeded.')]);
+        } catch (DuffelAuthenticationException $e) {
+            return response()->json(['ok' => false, 'message' => $e->diagnostic], 422);
         } catch (\Throwable $e) {
             Log::warning('Duffel connection test failed', ['reason' => class_basename($e)]);
-            return response()->json(['ok' => false, 'message' => __('Duffel test connection failed. Check the test token in the server environment.')], 422);
+            return response()->json(['ok' => false, 'message' => __('Duffel test connection failed. Check the application logs and try again.')], 422);
         }
     }
 

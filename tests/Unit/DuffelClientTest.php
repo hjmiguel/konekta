@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use Illuminate\Support\Facades\Http;
+use Modules\Flight\Services\DuffelAuthenticationException;
 use Modules\Flight\Services\DuffelBookingService;
 use Modules\Flight\Services\DuffelClient;
 use Modules\Flight\Services\DuffelPricing;
@@ -42,6 +43,43 @@ class DuffelClientTest extends TestCase
             app(DuffelClient::class)->request('GET', '/air/offer_requests');
         } finally {
             Http::assertNothingSent();
+        }
+    }
+
+    public function test_missing_token_is_reported_without_sending_a_request(): void
+    {
+        config([
+            'services.duffel.mode' => 'test',
+            'services.duffel.access_token_test' => null,
+        ]);
+        Http::fake();
+
+        try {
+            app(DuffelClient::class)->testConnection();
+            $this->fail('A missing token must fail the connection test.');
+        } catch (DuffelAuthenticationException $e) {
+            $this->assertStringContainsString('DUFFEL_ACCESS_TOKEN_TEST', $e->diagnostic);
+            Http::assertNothingSent();
+        }
+    }
+
+    public function test_rejected_token_is_reported_without_retrying_or_exposing_credentials(): void
+    {
+        $token = 'duffel_test_unit_test_token';
+        config([
+            'services.duffel.mode' => 'test',
+            'services.duffel.access_token_test' => $token,
+        ]);
+        Http::fake(['api.duffel.com/*' => Http::response(['detail' => $token], 401)]);
+
+        try {
+            app(DuffelClient::class)->testConnection();
+            $this->fail('A rejected token must fail the connection test.');
+        } catch (DuffelAuthenticationException $e) {
+            $this->assertStringContainsString('HTTP 401', $e->diagnostic);
+            $this->assertStringNotContainsString($token, $e->diagnostic);
+            $this->assertStringNotContainsString('DUFFEL_ACCESS_TOKEN_TEST', $e->getMessage());
+            Http::assertSentCount(1);
         }
     }
 
