@@ -266,8 +266,8 @@ class DuffelFlightController extends Controller
             'offer_id' => ['required', 'string', 'max:80'],
             'offer_request_id' => ['nullable', 'string', 'max:80'],
             'expected_offer_amount' => ['required', 'numeric', 'min:0'],
-            'first_name' => ['required', 'string', 'max:255'],
-            'last_name' => ['required', 'string', 'max:255'],
+            'first_name' => ['nullable', 'string', 'max:255'],
+            'last_name' => ['nullable', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['required', 'string', 'max:255'],
             'country' => ['nullable', 'string', 'size:2'],
@@ -277,8 +277,8 @@ class DuffelFlightController extends Controller
             'passengers.*.born_on' => ['required', 'date', 'before:today'],
             'passengers.*.title' => ['required', 'in:mr,mrs,miss,ms,dr'],
             'passengers.*.gender' => ['required', 'in:f,m'],
-            'passengers.*.email' => ['required', 'email', 'max:255'],
-            'passengers.*.phone_number' => ['required', 'string', 'max:30'],
+            'passengers.*.email' => ['nullable', 'email', 'max:255'],
+            'passengers.*.phone_number' => ['nullable', 'string', 'max:30'],
             'passengers.*.passport_number' => ['nullable', 'string', 'max:30'],
             'passengers.*.passport_expires_on' => ['nullable', 'date', 'after:today'],
             'passengers.*.passport_issuing_country' => ['nullable', 'string', 'size:2'],
@@ -312,9 +312,16 @@ class DuffelFlightController extends Controller
                     ->withInput()->with('price_changed', ['old_amount' => $validated['expected_offer_amount'], 'new_quote' => $latest]);
             }
 
-            $booking = $this->bookings->createBooking($offer, $validated['offer_request_id'] ?? '', $validated['passengers'], [
-                'first_name' => $validated['first_name'],
-                'last_name' => $validated['last_name'],
+            $passengers = array_map(function (array $passenger) use ($validated): array {
+                $passenger['email'] = $passenger['email'] ?? $validated['email'];
+                $passenger['phone_number'] = $passenger['phone_number'] ?? $validated['phone'];
+
+                return $passenger;
+            }, $validated['passengers']);
+            $leadTraveler = reset($passengers);
+            $booking = $this->bookings->createBooking($offer, $validated['offer_request_id'] ?? '', $passengers, [
+                'first_name' => $validated['first_name'] ?? $leadTraveler['given_name'],
+                'last_name' => $validated['last_name'] ?? $leadTraveler['family_name'],
                 'email' => $validated['email'],
                 'phone' => $validated['phone'],
                 'country' => strtoupper($validated['country'] ?? 'AO'),
