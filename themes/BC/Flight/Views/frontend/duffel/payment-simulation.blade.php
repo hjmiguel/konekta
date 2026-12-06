@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @push('css')
-    <link rel="stylesheet" href="{{ asset('module/flight/css/duffel.css?_ver='.config('app.asset_version').'&checkout=1') }}">
+    <link rel="stylesheet" href="{{ asset('module/flight/css/duffel.css?_ver='.config('app.asset_version').'&checkout=4') }}">
 @endpush
 @section('content')
 <main class="duffel-flights kn-checkout container py-5">
@@ -14,8 +14,8 @@
             <div class="kn-checkout-method">
                 <i class="fa fa-credit-card" aria-hidden="true"></i>
                 <div>
-                    <h2 id="kn-test-payment">Multicaixa</h2>
-                    <p>{{ __('This button simulates the Multicaixa payment callback. No real payment or payment reference will be created.') }}</p>
+                    <h2 id="kn-test-payment">{{ __('Payment method') }}</h2>
+                    <span>{{ $paymentMethodLabel }}</span>
                 </div>
             </div>
             <form method="post" action="{{ request()->fullUrl() }}">
