@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Crypt;
 use Modules\Booking\Models\Booking;
 use Modules\Flight\Services\DuffelBookingService;
 use Modules\Flight\Services\DuffelClient;
@@ -28,6 +29,7 @@ class DuffelFlightController extends Controller
     private const DEFAULT_SIMULATION_METHOD = 'multicaixa_express';
     private const FLEX_DAYS = 3;
     private const FLEX_SEARCHES_PER_MINUTE = 6;
+    private const CHECKOUT_DRAFT = 'flight.checkout_draft';
     private DuffelClient $client;
     private DuffelPricing $pricing;
     private DuffelBookingService $bookings;
@@ -345,15 +347,17 @@ class DuffelFlightController extends Controller
             }
             $offer['konekta_price'] = $this->pricing->quote($offer);
             $profile = auth()->user();
-            return view('Flight::frontend.duffel.passengers', [
+            $checkoutDraft = $this->checkoutDraft($request, $offerId);
+            return response()->view('Flight::frontend.duffel.passengers', [
                 'offer' => $offer,
                 'quote' => $offer['konekta_price'],
                 'summary' => $this->pricing->summary($offer),
                 'offerRequestId' => (string) $request->query('request_id', ''),
                 'profile' => $profile,
+                'checkoutDraft' => $checkoutDraft,
                 'paymentOptions' => $this->canSimulatePayment() ? self::PAYMENT_SIMULATION_METHODS : [],
                 'defaultPaymentOption' => self::DEFAULT_SIMULATION_METHOD,
-            ]);
+            ])->header('Cache-Control', 'private, no-store');
         } catch (\Throwable $e) {
             return redirect()->route('flight.search')->with('error', __('This flight offer is no longer available. Search again.'));
         }
@@ -372,6 +376,7 @@ class DuffelFlightController extends Controller
             'phone' => ['required', 'string', 'max:255'],
             'country' => ['nullable', 'string', 'size:2'],
             'passengers' => ['required', 'array', 'min:1', 'max:9'],
+            'passengers.*' => ['array:given_name,family_name,born_on,title,gender,email,phone_number,passport_number,passport_expires_on,passport_issuing_country'],
             'passengers.*.given_name' => ['required', 'string', 'max:100'],
             'passengers.*.family_name' => ['required', 'string', 'max:100'],
             'passengers.*.born_on' => ['required', 'date', 'before:today'],
@@ -387,6 +392,21 @@ class DuffelFlightController extends Controller
                 ? ['nullable', 'string', 'in:'.implode(',', array_keys(self::PAYMENT_SIMULATION_METHODS))]
                 : ['prohibited'],
         ]);
+
+        if (!$request->user()) {
+            $reviewUrl = route('flight.duffel.book', [
+                'offerId' => $validated['offer_id'],
+                'request_id' => $validated['offer_request_id'] ?? null,
+            ]);
+            $request->session()->put(self::CHECKOUT_DRAFT, [
+                'offer_id' => $validated['offer_id'],
+                'expires_at' => now()->addMinutes(15)->timestamp,
+                'data' => Crypt::encrypt($validated),
+            ]);
+            $request->session()->put('url.intended', $reviewUrl);
+
+            return redirect()->to($reviewUrl, 303);
+        }
 
         try {
             $fresh = $this->client->request('GET', '/air/offers/' . rawurlencode($validated['offer_id']));
@@ -430,6 +450,9 @@ class DuffelFlightController extends Controller
                 'country' => strtoupper($validated['country'] ?? 'AO'),
                 'nif' => auth()->user()->nif ?? null,
             ]);
+            if ($request->session()->get(self::CHECKOUT_DRAFT.'.offer_id') === $validated['offer_id']) {
+                $request->session()->forget(self::CHECKOUT_DRAFT);
+            }
 
             if ($simulatePayment) {
                 $booking->addMeta('duffel_simulated_payment_method', $validated['payment_method'] ?? self::DEFAULT_SIMULATION_METHOD);
@@ -459,6 +482,23 @@ class DuffelFlightController extends Controller
             Log::warning('Duffel flight booking submission failed', ['reason' => class_basename($e)]);
             return back()->withInput()->with('error', $e instanceof RuntimeException ? $e->getMessage() : __('Could not continue this flight booking. Please try again.'));
         }
+    }
+
+    private function checkoutDraft(Request $request, string $offerId): array
+    {
+        $draft = $request->session()->get(self::CHECKOUT_DRAFT);
+        if (!$draft) {
+            return [];
+        }
+        if ($draft['expires_at'] <= now()->timestamp) {
+            $request->session()->forget(self::CHECKOUT_DRAFT);
+            return [];
+        }
+        if ($draft['offer_id'] !== $offerId) {
+            return [];
+        }
+
+        return Crypt::decrypt($draft['data']);
     }
 
     private function canSimulatePayment(): bool
