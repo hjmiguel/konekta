@@ -4,7 +4,9 @@
     @if($results === null)
         <style>
             .duffel-flights.kn-flight-search-page { max-width: none; }
-            .bc-form-search-all.kn-flight-page-search { min-height: 0; padding: 0; background: none; }
+            .kn-flight-search-page .duffel-heading { margin-bottom: 24px !important; }
+            .bc-form-search-all.bc-form-search-slider.kn-flight-page-search { min-height: 0; padding: 0 !important; background: none; }
+            .kn-flight-page-search .g-form-control, .kn-flight-page-search .nav-tabs { margin-top: 0 !important; }
         </style>
     @endif
 @endpush
@@ -17,12 +19,22 @@
                 <h1>{{ __('Find flights') }}</h1>
                 <p>{{ __('Search real-time flight offers with Konekta.') }}</p>
             </header>
-            <div class="bc-form-search-all kn-flight-page-search">
-                @include('Template::frontend.blocks.form-search-all-service.form-search', [
-                    'service_types' => ['flight', 'visa'],
-                    'flightSearchInput' => $searchInput,
-                    'showFlightTestNotice' => $testMode,
-                ])
+            <div class="page-template-content">
+                <div class="bc-form-search-all bc-form-search-slider kn-flight-page-search">
+                    @php
+                        $tabSearch = [
+                            'service_types' => ['flight', 'visa'],
+                            'flightSearchInput' => $searchInput,
+                            'showFlightTestNotice' => $testMode,
+                            'hide_form_search' => false,
+                            'modelBlock' => [
+                                'title_for_flight' => __('Flights'),
+                                'title_for_visa' => app()->getLocale() === 'pt' ? 'Vistos' : __('Visas'),
+                            ],
+                        ];
+                    @endphp
+                    @include('Template::frontend.blocks.form-search-all-service.form-search', $tabSearch)
+                </div>
             </div>
 
             <section class="duffel-popular">
