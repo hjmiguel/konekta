@@ -78,7 +78,6 @@
 
     const dates = [...comparison.querySelectorAll('[data-flex-date]')];
     const queue = dates.filter(date => date.dataset.flexQuote);
-    const format = new Intl.NumberFormat('pt-PT', {maximumFractionDigits: 0});
 
     async function loadDates() {
         while (queue.length) {
@@ -94,7 +93,7 @@
                 const {price} = await response.json();
                 if (typeof price === 'number' && Number.isFinite(price) && price > 0) {
                     date.dataset.flexPrice = price;
-                    fare.textContent = 'Kz ' + format.format(price);
+                    fare.textContent = 'Kz ' + Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
                 } else {
                     fare.textContent = comparison.dataset.noFlights;
                 }
