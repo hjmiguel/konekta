@@ -66,8 +66,8 @@ final class FlightTicketPdf
                     'nome_tarifa' => $details['fare_brand'] ?? 'Consultar tarifa da companhia',
                     'alt_antes' => $this->condition($details['conditions']['change_before_departure'] ?? null),
                     'alt_depois' => $this->condition($details['conditions']['change_after_departure'] ?? null),
-                    'cancel_antes' => $this->condition($details['conditions']['refund_before_departure'] ?? null),
-                    'cancel_depois' => $this->condition($details['conditions']['refund_after_departure'] ?? null),
+                    'cancel_antes' => $this->condition($details['conditions']['refund_before_departure'] ?? null, refund: true),
+                    'cancel_depois' => $this->condition($details['conditions']['refund_after_departure'] ?? null, refund: true),
                     'no_show' => $this->condition($details['conditions']['no_show'] ?? null),
                 ];
                 $page = $background;
@@ -126,16 +126,17 @@ final class FlightTicketPdf
         return $this->document($pages, $layout, $logo, $links);
     }
 
-    private function condition(?array $condition): string
+    private function condition(?array $condition, bool $refund = false): string
     {
         $allowed = $condition['allowed'] ?? null;
         if ($allowed === null) return 'Consultar companhia';
-        if (!$allowed) return 'Não permitido';
-        if (!is_numeric($condition['penalty_amount'] ?? null)) return 'Permitido; penalização por confirmar';
-        if ((float) $condition['penalty_amount'] === 0.0) return 'Permitido; sem penalização indicada';
-        if (empty($condition['penalty_currency'])) return 'Permitido; moeda da penalização por confirmar';
+        if (!$allowed) return $refund ? 'Sem reembolso' : 'Não permitido';
+        $label = $refund ? 'Reembolso permitido' : 'Permitido';
+        if (!is_numeric($condition['penalty_amount'] ?? null)) return $label.'; penalização por confirmar';
+        if ((float) $condition['penalty_amount'] === 0.0) return $label.'; sem penalização indicada';
+        if (empty($condition['penalty_currency'])) return $label.'; moeda da penalização por confirmar';
 
-        return 'Permitido; penalização '.$condition['penalty_amount'].' '.$condition['penalty_currency'];
+        return $label.'; penalização '.$condition['penalty_amount'].' '.$condition['penalty_currency'];
     }
 
     private function baggage(?array $bags): string
