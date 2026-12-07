@@ -346,15 +346,18 @@ class DuffelFlightController extends Controller
                 return redirect()->route('flight.search')->with('error', __('This offer requires a document that cannot be entered online.'));
             }
             $offer['konekta_price'] = $this->pricing->quote($offer);
-            $profile = auth()->user();
-            $checkoutDraft = $this->checkoutDraft($request, $offerId);
+            $profile = $request->user();
+            $offerRequestId = (string) $request->query('request_id', '');
+            if (!$profile) {
+                $request->session()->put('url.intended', $this->checkoutUrl($offerId, $offerRequestId));
+            }
             return response()->view('Flight::frontend.duffel.passengers', [
                 'offer' => $offer,
                 'quote' => $offer['konekta_price'],
                 'summary' => $this->pricing->summary($offer),
-                'offerRequestId' => (string) $request->query('request_id', ''),
+                'offerRequestId' => $offerRequestId,
                 'profile' => $profile,
-                'checkoutDraft' => $checkoutDraft,
+                'checkoutDraft' => $profile ? $this->checkoutDraft($request, $offerId) : [],
                 'paymentOptions' => $this->canSimulatePayment() ? self::PAYMENT_SIMULATION_METHODS : [],
                 'defaultPaymentOption' => self::DEFAULT_SIMULATION_METHOD,
             ])->header('Cache-Control', 'private, no-store');
@@ -365,6 +368,19 @@ class DuffelFlightController extends Controller
 
     public function storeBooking(Request $request)
     {
+        if (!$request->user()) {
+            $offerId = $request->input('offer_id');
+            $offerRequestId = $request->input('offer_request_id', '');
+            if (!is_string($offerId) || !preg_match('/\Aoff_[A-Za-z0-9]+\z/', $offerId) || strlen($offerId) > 80) {
+                return redirect()->route('flight.search', [], 303);
+            }
+
+            return redirect()->to($this->checkoutUrl(
+                $offerId,
+                is_string($offerRequestId) && strlen($offerRequestId) <= 80 ? $offerRequestId : '',
+            ), 303);
+        }
+
         $simulatePayment = $this->canSimulatePayment();
         $validated = $request->validate([
             'offer_id' => ['required', 'string', 'max:80'],
@@ -392,21 +408,6 @@ class DuffelFlightController extends Controller
                 ? ['nullable', 'string', 'in:'.implode(',', array_keys(self::PAYMENT_SIMULATION_METHODS))]
                 : ['prohibited'],
         ]);
-
-        if (!$request->user()) {
-            $reviewUrl = route('flight.duffel.book', [
-                'offerId' => $validated['offer_id'],
-                'request_id' => $validated['offer_request_id'] ?? null,
-            ]);
-            $request->session()->put(self::CHECKOUT_DRAFT, [
-                'offer_id' => $validated['offer_id'],
-                'expires_at' => now()->addMinutes(15)->timestamp,
-                'data' => Crypt::encrypt($validated),
-            ]);
-            $request->session()->put('url.intended', $reviewUrl);
-
-            return redirect()->to($reviewUrl, 303);
-        }
 
         try {
             $fresh = $this->client->request('GET', '/air/offers/' . rawurlencode($validated['offer_id']));
@@ -482,6 +483,14 @@ class DuffelFlightController extends Controller
             Log::warning('Duffel flight booking submission failed', ['reason' => class_basename($e)]);
             return back()->withInput()->with('error', $e instanceof RuntimeException ? $e->getMessage() : __('Could not continue this flight booking. Please try again.'));
         }
+    }
+
+    private function checkoutUrl(string $offerId, string $offerRequestId): string
+    {
+        return route('flight.duffel.book', [
+            'offerId' => $offerId,
+            'request_id' => $offerRequestId !== '' ? $offerRequestId : null,
+        ]);
     }
 
     private function checkoutDraft(Request $request, string $offerId): array
