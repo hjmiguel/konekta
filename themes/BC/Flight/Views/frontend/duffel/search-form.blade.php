@@ -1,9 +1,9 @@
 @once('konekta-flight-search-assets')
     @push('css')
-        <link rel="stylesheet" href="{{ asset('module/flight/css/search-form.css?v=1') }}">
+        <link rel="stylesheet" href="{{ asset('module/flight/css/search-form.css?v=2') }}">
     @endpush
     @push('js')
-        <script src="{{ asset('module/flight/js/search-form.js?v=1') }}" defer></script>
+        <script src="{{ asset('module/flight/js/search-form.js?v=2') }}" defer></script>
     @endpush
 @endonce
 
