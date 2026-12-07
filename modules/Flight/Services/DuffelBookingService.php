@@ -236,7 +236,7 @@ class DuffelBookingService
                 $integration->flight->code = $integration->booking_reference ?: $booking->code;
                 $integration->flight->save();
             }
-            $this->sendBookingEmail($booking, $integration);
+            $this->sendBookingEmail($booking, $integration, $order);
             return true;
         } catch (\Throwable $e) {
             $integration->status = 'payment_received_issue';
@@ -379,14 +379,14 @@ class DuffelBookingService
         }
     }
 
-    private function sendBookingEmail(Booking $booking, DuffelFlightOrder $integration): void
+    private function sendBookingEmail(Booking $booking, DuffelFlightOrder $integration, array $order): void
     {
         if (!$booking->email) return;
         try {
             $old = app()->getLocale();
             try {
                 app()->setLocale($booking->getMeta('locale', 'pt'));
-                Mail::to($booking->email)->send(new DuffelBookingEmail($booking, $integration));
+                Mail::to($booking->email)->send(new DuffelBookingEmail($booking, $integration, $order));
             } finally {
                 app()->setLocale($old);
             }
