@@ -27,11 +27,13 @@ class DuffelBookingService
         $this->pricing = $pricing;
     }
 
-    public function createBooking(array $offer, string $offerRequestId, array $passengerInput, array $contact): Booking
+    public function createBooking(array $offer, string $offerRequestId, array $passengerInput, array $contact, string $paymentMethod = 'multicaixa_express'): Booking
     {
         $simulation = config('services.duffel.mode') === 'test' && (bool) config('services.duffel.simulate_payments');
-        if (!$simulation) $this->assertProxyPaySandboxConfigured();
-        if (strtolower((string) setting_item('currency_main')) !== 'aoa') throw new RuntimeException(__('ProxyPay requires Angolan Kwanza (AOA) as the main currency.'));
+        if ($paymentMethod === 'multicaixa_express') {
+            if (!$simulation) $this->assertProxyPaySandboxConfigured();
+            if (strtolower((string) setting_item('currency_main')) !== 'aoa') throw new RuntimeException(__('ProxyPay requires Angolan Kwanza (AOA) as the main currency.'));
+        }
         $quote = $this->pricing->quote($offer);
         $summary = $this->pricing->summary($offer);
         if (empty($summary['slices'][0]['segments'])) throw new RuntimeException(__('This flight offer is incomplete.'));
@@ -42,7 +44,7 @@ class DuffelBookingService
         $lastSegment = end($lastSlice['segments']);
         $firstCarrier = $firstSegment['operating_carrier'] ?? $firstSegment['marketing_carrier'] ?? [];
 
-        [$flight, $booking, $integration] = DB::transaction(function () use ($offer, $offerRequestId, $passengers, $contact, $quote, $summary, $firstSegment, $lastSegment, $firstCarrier, $simulation) {
+        [$flight, $booking, $integration] = DB::transaction(function () use ($offer, $offerRequestId, $passengers, $contact, $quote, $summary, $firstSegment, $lastSegment, $firstCarrier, $simulation, $paymentMethod) {
             $origin = $this->airport($firstSegment['origin'] ?? []);
             $destination = $this->airport($lastSegment['destination'] ?? []);
             $carrier = Airline::firstOrCreate(['name' => $firstCarrier['name'] ?? __('Airline')]);
@@ -89,7 +91,7 @@ class DuffelBookingService
             $booking->buyer_fees = '[]';
             $booking->paid = 0;
             $booking->pay_now = $quote['selling_aoa'];
-            $booking->gateway = 'proxypay';
+            $booking->gateway = $paymentMethod === 'multicaixa_express' ? 'proxypay' : 'viaja_ja_pague_depois';
             $booking->create_user = auth()->id();
             $booking->save();
 
@@ -111,6 +113,7 @@ class DuffelBookingService
             ]);
 
             $booking->addMeta('duffel_flight_order_id', (string) $integration->id);
+            $booking->addMeta('duffel_payment_method', $paymentMethod);
             $booking->addMeta('duffel_mode', 'test');
             $booking->addMeta('duffel_simulated_payment', $simulation ? '1' : '0');
             $booking->addMeta('duffel_offer_id', $offer['id']);
