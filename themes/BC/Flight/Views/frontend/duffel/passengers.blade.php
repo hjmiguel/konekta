@@ -8,11 +8,11 @@
         $checkoutHeading, $travelersLabel, $reviewLabel, $summaryHeading,
         $baseFareLabel, $taxLabel, $offerTotalLabel, $differentContactLabel,
         $phoneLabel, $continueToTravelersLabel, $reviewBookingLabel,
-        $editContactLabel, $editTravelerLabel, $travelerPositionLabel, $confirmWithoutPaymentLabel,
+        $editContactLabel, $editTravelerLabel, $travelerPositionLabel, $processPaymentLabel,
     ] = match (strtolower(substr(app()->getLocale(), 0, 2))) {
-        'pt' => ['Pré-reservar voo', 'Viajantes', 'Revisão', 'Resumo da reserva', 'Tarifa base', 'Impostos', 'Total da oferta', 'Usar um contacto diferente para este viajante', 'Telefone com indicativo', 'Continuar para viajantes', 'Rever pré-reserva', 'Editar contacto', 'Editar viajante', 'Viajante :number de :total', 'Confirmar pré-reserva sem pagamento'],
-        'fr' => ['Préréserver le vol', 'Voyageurs', 'Vérification', 'Récapitulatif de la réservation', 'Tarif de base', 'Taxes', 'Total de l’offre', 'Utiliser des coordonnées différentes pour ce voyageur', 'Téléphone avec indicatif', 'Continuer vers les voyageurs', 'Vérifier la préréservation', 'Modifier le contact', 'Modifier le voyageur', 'Voyageur :number sur :total', 'Confirmer la préréservation sans paiement'],
-        default => ['Pre-book flight', 'Travelers', 'Review', 'Booking summary', 'Base fare', 'Taxes', 'Offer total', 'Use different contact details for this traveler', 'Phone with country code', 'Continue to travelers', 'Review pre-booking', 'Edit contact', 'Edit traveler', 'Traveler :number of :total', 'Confirm pre-booking without payment'],
+        'pt' => ['Pré-reservar voo', 'Viajantes', 'Revisão', 'Resumo da reserva', 'Tarifa base', 'Impostos', 'Total da oferta', 'Usar um contacto diferente para este viajante', 'Telefone com indicativo', 'Continuar para viajantes', 'Rever pré-reserva', 'Editar contacto', 'Editar viajante', 'Viajante :number de :total', 'Processar pagamento'],
+        'fr' => ['Préréserver le vol', 'Voyageurs', 'Vérification', 'Récapitulatif de la réservation', 'Tarif de base', 'Taxes', 'Total de l’offre', 'Utiliser des coordonnées différentes pour ce voyageur', 'Téléphone avec indicatif', 'Continuer vers les voyageurs', 'Vérifier la préréservation', 'Modifier le contact', 'Modifier le voyageur', 'Voyageur :number sur :total', 'Traiter le paiement'],
+        default => ['Pre-book flight', 'Travelers', 'Review', 'Booking summary', 'Base fare', 'Taxes', 'Offer total', 'Use different contact details for this traveler', 'Phone with country code', 'Continue to travelers', 'Review pre-booking', 'Edit contact', 'Edit traveler', 'Traveler :number of :total', 'Process payment'],
     };
     $checkoutDraft ??= [];
     $checkoutInput = fn ($key, $default = '') => old($key, data_get($checkoutDraft, $key, $default));
@@ -115,6 +115,10 @@
                 @php
                     $selectedMethod = $checkoutInput('payment_method', $defaultPaymentOption);
                     $paymentIcons = ['visa' => 'fa-cc-visa', 'multicaixa_express' => 'fa-mobile', 'viaja_ja_pague_depois' => 'fa-calendar'];
+                    $paymentDescriptions = [
+                        'viaja_ja_pague_depois' => __('Submit your request for review. Ticketing only continues after authorised financing and fare revalidation.'),
+                        'multicaixa_express' => __('Receive a Multicaixa reference in Kz. Payment and ticketing remain subject to the effective airline deadline.'),
+                    ];
                 @endphp
                 <fieldset class="kn-checkout-payment-methods">
                     <legend>{{ __('Payment method') }}</legend>
@@ -123,7 +127,7 @@
                             <input type="radio" name="payment_method" value="{{ $id }}"
                                    @checked($selectedMethod === $id) required>
                             <i class="fa {{ $paymentIcons[$id] ?? 'fa-credit-card' }}" aria-hidden="true"></i>
-                            <span>{{ $label }}</span>
+                            <span><strong>{{ $label }}</strong><small>{{ $paymentDescriptions[$id] ?? '' }}</small></span>
                         </label>
                     @endforeach
                 </fieldset>
@@ -137,7 +141,7 @@
                 </section>
             @endif
             <label class="duffel-terms kn-checkout-terms"><input type="checkbox" name="accept_terms" value="1" required> {{ __('I have read and accept the terms and conditions.') }}</label>
-            <button type="submit" class="btn btn-primary kn-checkout-primary">{{ !empty($paymentOptions) ? $confirmWithoutPaymentLabel : __('Continue to Multicaixa sandbox') }}</button>
+            <button type="submit" class="btn btn-primary kn-checkout-primary">{{ $processPaymentLabel }}</button>
         </section>
         <div data-wizard-actions hidden class="kn-checkout-actions">
             <button type="button" class="btn btn-outline-primary" data-step-back>‹ {{ __('Previous') }}</button>

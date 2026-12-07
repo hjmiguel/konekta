@@ -21,13 +21,12 @@ use RuntimeException;
 
 class DuffelFlightController extends Controller
 {
-    private const PAYMENT_SIMULATION_METHODS = [
-        'visa' => 'Visa',
-        'multicaixa_express' => 'Multicaixa Express',
+    private const PAYMENT_METHODS = [
         'viaja_ja_pague_depois' => 'Viaja Já, Pague Depois',
+        'multicaixa_express' => 'Multicaixa Express',
     ];
 
-    private const DEFAULT_SIMULATION_METHOD = 'multicaixa_express';
+    private const DEFAULT_PAYMENT_METHOD = 'viaja_ja_pague_depois';
     private const FLEX_DAYS = 3;
     private const FLEX_SEARCHES_PER_MINUTE = 6;
     private const CHECKOUT_DRAFT = 'flight.checkout_draft';
@@ -359,8 +358,8 @@ class DuffelFlightController extends Controller
                 'offerRequestId' => $offerRequestId,
                 'profile' => $profile,
                 'checkoutDraft' => $profile ? $this->checkoutDraft($request, $offerId) : [],
-                'paymentOptions' => $this->canSimulatePayment() ? self::PAYMENT_SIMULATION_METHODS : [],
-                'defaultPaymentOption' => self::DEFAULT_SIMULATION_METHOD,
+                'paymentOptions' => self::PAYMENT_METHODS,
+                'defaultPaymentOption' => self::DEFAULT_PAYMENT_METHOD,
             ])->header('Cache-Control', 'private, no-store');
         } catch (\Throwable $e) {
             return redirect()->route('flight.search')->with('error', __('This flight offer is no longer available. Search again.'));
@@ -405,9 +404,7 @@ class DuffelFlightController extends Controller
             'passengers.*.passport_expires_on' => ['nullable', 'date', 'after:today'],
             'passengers.*.passport_issuing_country' => ['nullable', 'string', 'size:2'],
             'accept_terms' => ['accepted'],
-            'payment_method' => $simulatePayment
-                ? ['nullable', 'string', 'in:'.implode(',', array_keys(self::PAYMENT_SIMULATION_METHODS))]
-                : ['prohibited'],
+            'payment_method' => ['required', 'string', 'in:'.implode(',', array_keys(self::PAYMENT_METHODS))],
         ]);
 
         foreach ($validated['passengers'] as $index => $passenger) {
@@ -455,6 +452,7 @@ class DuffelFlightController extends Controller
                 return $passenger;
             }, $validated['passengers']);
             $leadTraveler = reset($passengers);
+            $paymentMethod = $validated['payment_method'];
             $booking = $this->bookings->createBooking($offer, $validated['offer_request_id'] ?? '', $passengers, [
                 'first_name' => $validated['first_name'] ?? $leadTraveler['given_name'],
                 'last_name' => $validated['last_name'] ?? $leadTraveler['family_name'],
@@ -462,13 +460,27 @@ class DuffelFlightController extends Controller
                 'phone' => $validated['phone'],
                 'country' => strtoupper($validated['country'] ?? 'AO'),
                 'nif' => auth()->user()->nif ?? null,
-            ]);
+            ], $paymentMethod);
             if ($request->session()->get(self::CHECKOUT_DRAFT.'.offer_id') === $validated['offer_id']) {
                 $request->session()->forget(self::CHECKOUT_DRAFT);
             }
 
+            $booking->addMeta('duffel_payment_method', $paymentMethod);
+
+            if ($paymentMethod === 'viaja_ja_pague_depois') {
+                $booking->addMeta('duffel_financing_status', 'pending_review');
+                $booking->status = Booking::PROCESSING;
+                $booking->save();
+                $this->bookings->sendUpdate(
+                    $booking,
+                    __('Viaja Já, Pague Depois — em análise'),
+                    __('Recebemos o seu pedido de financiamento. A emissão do bilhete só avança depois da decisão autorizada e da revalidação da tarifa.')
+                );
+                return redirect($booking->getDetailUrl())->with('success', __('O seu pedido Viaja Já, Pague Depois está em análise.'));
+            }
+
             if ($simulatePayment) {
-                $booking->addMeta('duffel_simulated_payment_method', $validated['payment_method'] ?? self::DEFAULT_SIMULATION_METHOD);
+                $booking->addMeta('duffel_simulated_payment_method', $paymentMethod);
 
                 return redirect()->to(URL::temporarySignedRoute('flight.duffel.simulate.show', now()->addHours(2), ['booking' => $booking->id]));
             }
@@ -531,11 +543,11 @@ class DuffelFlightController extends Controller
     {
         abort_unless($this->canSimulatePayment(), 404);
         abort_unless($booking->getMeta('duffel_simulated_payment') === '1' && $booking->getMeta('duffel_flight_order_id'), 404);
-        $method = $booking->getMeta('duffel_simulated_payment_method', self::DEFAULT_SIMULATION_METHOD);
+        $method = $booking->getMeta('duffel_simulated_payment_method', self::DEFAULT_PAYMENT_METHOD);
 
         return view('Flight::frontend.duffel.payment-simulation', [
             'booking' => $booking,
-            'paymentMethodLabel' => self::PAYMENT_SIMULATION_METHODS[$method] ?? self::PAYMENT_SIMULATION_METHODS[self::DEFAULT_SIMULATION_METHOD],
+            'paymentMethodLabel' => self::PAYMENT_METHODS[$method] ?? self::PAYMENT_METHODS[self::DEFAULT_PAYMENT_METHOD],
         ]);
     }
 
