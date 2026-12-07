@@ -43,7 +43,7 @@ class BookingController extends \App\Http\Controllers\Controller
             if (\request()->isJson()) {
                 return $this->sendError($error)->setStatusCode(401);
             }
-            return redirect(route('login', ['redirect' => \request()->fullUrl()]))->with('error', $error);
+            return redirect(route('login', ['redirect' => \request()->fullUrl()]))->with('error', __('You have to login in to do this'));
         }
 
         $booking = $this->booking::where('code', $code)->first();
@@ -546,9 +546,10 @@ class BookingController extends \App\Http\Controllers\Controller
             'page_title' => __('Booking Details'),
             'booking'    => $booking,
             'service'    => $booking->service,
+            'gateway'    => null,
         ];
         if ($booking->gateway) {
-            $data['gateway'] = get_payment_gateway_obj($booking->gateway);
+            $data['gateway'] = get_payment_gateway_obj($booking->gateway) ?: null;
         }
         return view('Booking::frontend/detail', $data);
     }
