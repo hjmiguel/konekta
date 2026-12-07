@@ -82,8 +82,16 @@
                         <label>{{ __('Given name (as in passport)') }}<input name="passengers[{{ $index }}][given_name]" value="{{ $checkoutInput("passengers.$index.given_name", $index === 0 ? ($profile->first_name ?? '') : '') }}" autocomplete="given-name" required></label>
                         <label>{{ __('Family name (as in passport)') }}<input name="passengers[{{ $index }}][family_name]" value="{{ $checkoutInput("passengers.$index.family_name", $index === 0 ? ($profile->last_name ?? '') : '') }}" autocomplete="family-name" required></label>
                         <label>{{ __('Date of birth') }}<input type="date" name="passengers[{{ $index }}][born_on]" value="{{ $checkoutInput("passengers.$index.born_on", $index === 0 ? ($profile->birthday ?? '') : '') }}" required></label>
-                        <label>{{ __('Title') }}<select name="passengers[{{ $index }}][title]" required><option value="">{{ __('Select') }}</option><option value="mr" @selected($checkoutInput("passengers.$index.title")==='mr')>{{ __('Mr') }}</option><option value="mrs" @selected($checkoutInput("passengers.$index.title")==='mrs')>{{ __('Mrs') }}</option><option value="miss" @selected($checkoutInput("passengers.$index.title")==='miss')>{{ __('Miss') }}</option><option value="ms" @selected($checkoutInput("passengers.$index.title")==='ms')>{{ __('Ms') }}</option><option value="dr" @selected($checkoutInput("passengers.$index.title")==='dr')>{{ __('Dr') }}</option></select></label>
-                        <label>{{ __('Gender') }}<select name="passengers[{{ $index }}][gender]" required><option value="">{{ __('Select') }}</option><option value="f" @selected($checkoutInput("passengers.$index.gender")==='f')>{{ __('Female') }}</option><option value="m" @selected($checkoutInput("passengers.$index.gender")==='m')>{{ __('Male') }}</option></select></label>
+                        <label>{{ __('Title') }}
+                            <select name="passengers[{{ $index }}][title]" data-traveler-title required>
+                                <option value="">{{ __('Select') }}</option>
+                                @foreach(['mr' => __('Mr'), 'mrs' => __('Mrs'), 'miss' => __('Miss'), 'ms' => __('Ms'), 'dr' => __('Dr')] as $title => $titleLabel)
+                                    <option value="{{ $title }}" data-gender="{{ \Modules\Flight\Services\DuffelBookingService::TITLE_GENDERS[$title] ?? '' }}"
+                                        @selected($checkoutInput("passengers.$index.title") === $title)>{{ $titleLabel }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <label>{{ __('Gender') }}<select name="passengers[{{ $index }}][gender]" data-traveler-gender required><option value="">{{ __('Select') }}</option><option value="f" @selected($checkoutInput("passengers.$index.gender")==='f')>{{ __('Female') }}</option><option value="m" @selected($checkoutInput("passengers.$index.gender")==='m')>{{ __('Male') }}</option></select></label>
                         @if(!empty($offer['passenger_identity_documents_required']) || !empty($offerPassenger['identity_documents_required']))
                             <label>{{ __('Passport number') }}<input name="passengers[{{ $index }}][passport_number]" value="{{ $checkoutInput("passengers.$index.passport_number") }}" required></label>
                             <label>{{ __('Passport expiry') }}<input type="date" name="passengers[{{ $index }}][passport_expires_on]" value="{{ $checkoutInput("passengers.$index.passport_expires_on") }}" required></label>
@@ -215,5 +223,5 @@
 </main>
 @endsection
 @push('js')
-<script src="{{ asset('module/flight/js/duffel.js?_ver='.config('app.asset_version').'&checkout=5') }}" defer></script>
+<script src="{{ asset('module/flight/js/duffel.js?_ver='.config('app.asset_version').'&checkout=6') }}" defer></script>
 @endpush
