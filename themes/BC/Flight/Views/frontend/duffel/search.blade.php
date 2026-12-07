@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @push('css')
-    <link rel="stylesheet" href="{{ asset('module/flight/css/duffel.css') }}?v={{ config('app.asset_version') }}-results-1">
+    <link rel="stylesheet" href="{{ asset('module/flight/css/duffel.css') }}?v={{ config('app.asset_version') }}-results-2">
     @if($results === null)
         <style>
             .duffel-flights.kn-flight-search-page { max-width: none; }
@@ -52,7 +52,7 @@
         @php
             $journey = \Illuminate\Support\Arr::only($searchInput, [
                 'trip_type', 'origin', 'destination', 'departure_date', 'return_date', 'legs',
-                'adults', 'children', 'infants', 'cabin_class',
+                'adults', 'children', 'infants', 'cabin_class', 'flex_anchor',
             ]);
             $routeLabel = implode(' / ', array_map(fn ($leg) => $leg['origin'].' → '.$leg['destination'], $itinerary));
             $dateLabel = implode(' · ', array_map(fn ($leg) => \Carbon\Carbon::parse($leg['departure_date'])->locale(app()->getLocale())->translatedFormat('d M Y'), $itinerary));
@@ -69,6 +69,10 @@
                 @include('Flight::frontend.duffel.search-form')
             </details>
         </header>
+
+        @if(!empty($flexDates))
+            @includeIf('Flight::frontend.duffel.flexible-dates')
+        @endif
 
         <div class="kn-results-grid">
             <aside class="kn-results-sidebar">
@@ -87,15 +91,18 @@
                                 <label><input type="radio" name="stops" value="{{ $value }}" @checked((string) $value === request('stops', 'any'))> {{ $label }}</label>
                             @endforeach
                         </fieldset>
-                        <label>
-                            {{ __('Airline') }}
-                            <select name="airline">
-                                <option value="">{{ __('Any airline') }}</option>
-                                @foreach($airlines ?? [] as $code => $name)
-                                    <option value="{{ $code }}" @selected(request('airline') === $code)>{{ $name }} ({{ $code }})</option>
-                                @endforeach
-                            </select>
-                        </label>
+                    <fieldset class="duffel-airline-filter">
+                        <legend>{{ __('Airlines') }}</legend>
+                        @php $selectedAirlines = array_filter((array) request('airline', [])); @endphp
+                        <p class="duffel-airline-help">{{ __('Select one or more airlines') }}</p>
+                        @foreach($airlines ?? [] as $code=>$name)
+                            <label class="duffel-airline-option">
+                                <input type="checkbox" name="airline[]" value="{{ $code }}" @checked(in_array($code, $selectedAirlines, true))>
+                                <img src="https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/{{ $code }}.svg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true">
+                                <span>{{ $name }}</span>
+                            </label>
+                        @endforeach
+                    </fieldset>
                         <label>
                             {{ __('Departure time') }}
                             <select name="departure_period">
@@ -104,8 +111,22 @@
                                 @endforeach
                             </select>
                         </label>
-                        <label>{{ __('Min price (AOA)') }}<input name="min_price" type="number" min="0" step="any" value="{{ request('min_price') }}"></label>
-                        <label>{{ __('Max price (AOA)') }}<input name="max_price" type="number" min="0" step="any" value="{{ request('max_price') }}"></label>
+                    @php
+                        $priceFloor = 0;
+                        $priceCeiling = 2000000;
+                        $selectedMinPrice = max($priceFloor, min((int) request('min_price', $priceFloor), $priceCeiling));
+                        $selectedMaxPrice = max($selectedMinPrice, min((int) request('max_price', $priceCeiling), $priceCeiling));
+                    @endphp
+                    <fieldset class="duffel-price-filter" data-price-range data-floor="{{ $priceFloor }}" data-ceiling="{{ $priceCeiling }}">
+                        <legend>{{ __('Price range') }}</legend>
+                        <div class="duffel-price-values"><output data-price-min-label></output><output data-price-max-label></output></div>
+                        <div class="duffel-range-sliders">
+                            <input type="range" min="{{ $priceFloor }}" max="{{ $priceCeiling }}" step="1000" value="{{ $selectedMinPrice }}" aria-label="{{ __('Min price (AOA)') }}" data-price-min>
+                            <input type="range" min="{{ $priceFloor }}" max="{{ $priceCeiling }}" step="1000" value="{{ $selectedMaxPrice }}" aria-label="{{ __('Max price (AOA)') }}" data-price-max>
+                        </div>
+                        <input name="min_price" type="hidden" value="{{ $selectedMinPrice }}" data-price-min-input>
+                        <input name="max_price" type="hidden" value="{{ $selectedMaxPrice }}" data-price-max-input>
+                    </fieldset>
                         <label class="kn-results-checkbox"><input name="checked_bag" type="checkbox" value="1" @checked(request()->boolean('checked_bag'))> {{ __('Checked baggage included') }}</label>
                         <div class="kn-results-filter-actions">
                             <button type="submit" class="btn btn-primary">{{ __('Apply') }}</button>
@@ -235,4 +256,22 @@
 @endsection
 @push('js')
 <script src="{{ asset('module/flight/js/duffel.js?_ver='.config('app.asset_version')) }}" defer></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('[data-price-range]').forEach(function (range) {
+    var min = range.querySelector('[data-price-min]'), max = range.querySelector('[data-price-max]');
+    var minInput = range.querySelector('[data-price-min-input]'), maxInput = range.querySelector('[data-price-max-input]');
+    var minLabel = range.querySelector('[data-price-min-label]'), maxLabel = range.querySelector('[data-price-max-label]');
+    var format = function (value) { return new Intl.NumberFormat('pt-AO').format(value) + ' Kz'; };
+    var render = function () {
+      if (+min.value > +max.value) { if (document.activeElement === min) max.value = min.value; else min.value = max.value; }
+      minInput.value = min.value; maxInput.value = max.value;
+      minLabel.textContent = format(min.value); maxLabel.textContent = format(max.value);
+      range.style.setProperty('--range-start', ((min.value - min.min) / (min.max - min.min)) * 100 + '%');
+      range.style.setProperty('--range-end', ((max.value - max.min) / (max.max - max.min)) * 100 + '%');
+    };
+    min.addEventListener('input', render); max.addEventListener('input', render); render();
+  });
+});
+</script>
 @endpush
