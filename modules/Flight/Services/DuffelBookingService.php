@@ -17,6 +17,7 @@ use RuntimeException;
 
 class DuffelBookingService
 {
+    public const TITLE_GENDERS = ['mr' => 'm', 'mrs' => 'f', 'miss' => 'f', 'ms' => 'f'];
     private DuffelClient $client;
     private DuffelPricing $pricing;
 

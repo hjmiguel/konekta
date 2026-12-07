@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Modules\Booking\Models\Booking;
@@ -408,6 +409,17 @@ class DuffelFlightController extends Controller
                 ? ['nullable', 'string', 'in:'.implode(',', array_keys(self::PAYMENT_SIMULATION_METHODS))]
                 : ['prohibited'],
         ]);
+
+        foreach ($validated['passengers'] as $index => $passenger) {
+            $gender = DuffelBookingService::TITLE_GENDERS[$passenger['title']] ?? null;
+            if ($gender && $gender !== $passenger['gender']) {
+                throw ValidationException::withMessages([
+                    "passengers.$index.gender" => str_starts_with(app()->getLocale(), 'pt')
+                        ? 'Seleccione um tratamento compatível com o sexo indicado no documento.'
+                        : __('Choose a title consistent with the sex on the travel document.'),
+                ]);
+            }
+        }
 
         try {
             $fresh = $this->client->request('GET', '/air/offers/' . rawurlencode($validated['offer_id']));
