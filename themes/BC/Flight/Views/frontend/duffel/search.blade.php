@@ -1,19 +1,42 @@
 @extends('layouts.app')
 @push('css')
     <link rel="stylesheet" href="{{ asset('module/flight/css/duffel.css') }}?v={{ config('app.asset_version') }}-results-1">
+    @if($results === null)
+        <style>
+            .duffel-flights.kn-flight-search-page { max-width: none; }
+            .bc-form-search-all.kn-flight-page-search { min-height: 0; padding: 0; background: none; }
+        </style>
+    @endif
 @endpush
 @section('content')
-<main class="duffel-flights container py-5">
-    @if($testMode)<div class="duffel-test-banner" role="status">{{ __('Test mode: flights are not real') }}</div>@endif
-    @include('admin.message')
+<main class="duffel-flights py-5 {{ $results === null ? 'kn-flight-search-page' : 'container' }}">
     @if($results === null)
-    <header class="duffel-heading"><h1>{{ __('Find flights') }}</h1><p>{{ __('Search real-time flight offers with Konekta.') }}</p></header>
-    @include('Flight::frontend.duffel.search-form')
+        <div class="container">
+            @include('admin.message')
+            <header class="duffel-heading">
+                <h1>{{ __('Find flights') }}</h1>
+                <p>{{ __('Search real-time flight offers with Konekta.') }}</p>
+            </header>
+            <div class="bc-form-search-all kn-flight-page-search">
+                @include('Template::frontend.blocks.form-search-all-service.form-search', [
+                    'service_types' => ['flight', 'visa'],
+                    'flightSearchInput' => $searchInput,
+                    'showFlightTestNotice' => $testMode,
+                ])
+            </div>
 
-        <section class="duffel-popular"><h2>{{ __('Popular destinations from Luanda') }}</h2><div class="duffel-destination-list">
-            @foreach($popularDestinations as $place)<button type="button" class="duffel-destination-chip" data-destination="{{ $place['code'] }}">{{ $place['name'] }} · {{ $place['code'] }}</button>@endforeach
-        </div></section>
+            <section class="duffel-popular">
+                <h2>{{ __('Popular destinations from Luanda') }}</h2>
+                <div class="duffel-destination-list">
+                    @foreach($popularDestinations as $place)
+                        <button type="button" class="duffel-destination-chip" data-destination="{{ $place['code'] }}">{{ $place['name'] }} · {{ $place['code'] }}</button>
+                    @endforeach
+                </div>
+            </section>
+        </div>
     @else
+        @if($testMode)<div class="duffel-test-banner" role="status">{{ __('Test mode: flights are not real') }}</div>@endif
+        @include('admin.message')
         @php
             $journey = \Illuminate\Support\Arr::only($searchInput, [
                 'trip_type', 'origin', 'destination', 'departure_date', 'return_date', 'legs',
