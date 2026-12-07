@@ -379,7 +379,7 @@ class DuffelBookingService
         $gateways = get_payment_gateways();
         $gateway = $gateways['proxypay'] ?? null;
         if (!$gateway || !$gateway->isAvailable() || !$gateway->getOption('sandbox') || !trim((string) $gateway->getOption('sandbox_api_key'))) {
-            throw new RuntimeException(__('Flight payments require ProxyPay sandbox to be enabled and configured.'));
+            throw new RuntimeException(__('Flight payments require the payment service to be enabled and configured.'));
         }
     }
 

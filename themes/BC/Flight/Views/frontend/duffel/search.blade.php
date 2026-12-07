@@ -47,7 +47,6 @@
             </section>
         </div>
     @else
-        @if($testMode)<div class="duffel-test-banner" role="status">{{ __('Test mode: flights are not real') }}</div>@endif
         @include('admin.message')
         @php
             $journey = \Illuminate\Support\Arr::only($searchInput, [

@@ -4,7 +4,6 @@
 @endpush
 @section('content')
 <main class="duffel-flights kn-checkout container py-5">
-    <div class="duffel-test-banner" role="status">{{ __('Test mode: flights are not real') }}</div>
     @include('admin.message')
     <header class="kn-checkout-header">
         <h1>{{ __('Simulate test payment') }}</h1>

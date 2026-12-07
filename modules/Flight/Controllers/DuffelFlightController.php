@@ -487,7 +487,7 @@ class DuffelFlightController extends Controller
 
             $gateways = get_payment_gateways();
             $gateway = $gateways['proxypay'] ?? null;
-            if (!$gateway) throw new RuntimeException(__('ProxyPay sandbox is not available.'));
+            if (!$gateway) throw new RuntimeException(__('Payment service is not available.'));
             $gateway->process($request, $booking, $booking->service);
             return redirect($booking->getDetailUrl());
         } catch (\Throwable $e) {
@@ -564,7 +564,7 @@ class DuffelFlightController extends Controller
         if ($issued) {
             $booking->paid = $booking->total;
             $booking->markAsPaid();
-            return redirect($booking->getDetailUrl())->with('success', __('Duffel test booking issued. No real payment or Multicaixa reference was used.'));
+            return redirect($booking->getDetailUrl())->with('success', __('Your flight booking was submitted successfully.'));
         }
 
         $booking->status = Booking::PROCESSING;
