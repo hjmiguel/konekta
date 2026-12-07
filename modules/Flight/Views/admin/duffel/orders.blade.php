@@ -2,7 +2,6 @@
 @section('content')
 <div class="container-fluid">
     <h1>{{ __('Duffel flight orders') }}</h1>
-    <div class="alert alert-warning">{{ __('Test mode only. Orders and balance are simulated; no live Duffel access is enabled.') }}</div>
     @include('admin.message')
     <div class="table-responsive"><table class="table table-hover">
         <thead><tr><th>{{ __('Konekta booking') }}</th><th>{{ __('Duffel order') }}</th><th>{{ __('Passenger') }}</th><th>{{ __('Total') }}</th><th>{{ __('Status') }}</th><th>{{ __('Refund quote') }}</th><th>{{ __('Actions') }}</th></tr></thead>

@@ -29,7 +29,6 @@
       data-no-places="{{ __('No matching airports or cities.') }}"
       data-places-unavailable="{{ __('Airport suggestions are temporarily unavailable. Enter an IATA code.') }}">
     @if($showTestNotice ?? false)
-        <p class="kn-flight-notice">{{ __('Test mode: flights are not real') }}</p>
     @endif
     <fieldset class="kn-flight-types" data-trip-types hidden>
         <legend class="sr-only">{{ __('Trip type') }}</legend>

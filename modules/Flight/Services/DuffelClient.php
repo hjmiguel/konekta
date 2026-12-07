@@ -15,7 +15,7 @@ class DuffelClient
     {
         $token = (string) config('services.duffel.access_token_test');
         if (config('services.duffel.mode') !== 'test' || strpos($token, 'duffel_test_') !== 0) {
-            throw new RuntimeException(__('Duffel test mode is not configured.'));
+            throw new RuntimeException(__('Flight service is not configured.'));
         }
     }
 

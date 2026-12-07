@@ -26,7 +26,6 @@
     $contactCountry = preg_match('/^[a-z]{2}$/i', $profileCountry) ? strtoupper($profileCountry) : 'AO';
 @endphp
 <main class="duffel-flights kn-checkout container py-5">
-    <div class="duffel-test-banner" role="status">{{ __('Test mode: flights are not real') }}</div>
     @include('admin.message')
     <header class="kn-checkout-header">
         <div>
@@ -139,7 +138,7 @@
                     <i class="fa fa-credit-card" aria-hidden="true"></i>
                     <div>
                         <h3 id="kn-booking-method">{{ __('Payment method') }} · Multicaixa Express</h3>
-                        <p>{{ __('A Multicaixa reference will be created in ProxyPay sandbox. No real payment will be taken.') }}</p>
+                        <p>{{ __('A payment reference will be created after confirming your booking.') }}</p>
                     </div>
                 </section>
             @endif
