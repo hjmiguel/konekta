@@ -1,6 +1,6 @@
 @once('konekta-flight-search-assets')
     @push('css')
-        <link rel="stylesheet" href="{{ asset('module/flight/css/search-form.css?v=2') }}">
+        <link rel="stylesheet" href="{{ asset('module/flight/css/search-form.css?v=3') }}">
     @endpush
     @push('js')
         <script src="{{ asset('module/flight/js/search-form.js?v=2') }}" defer></script>
@@ -31,20 +31,25 @@
     @if($showTestNotice ?? false)
         <p class="kn-flight-notice">{{ __('Test mode: flights are not real') }}</p>
     @endif
-    <div class="kn-flight-toolbar">
-        <fieldset class="kn-flight-types" data-trip-types hidden>
-            <legend class="sr-only">{{ __('Trip type') }}</legend>
-            @foreach($tripTypes as $type => $label)
-                <label>
-                    <input type="radio" name="trip_type" value="{{ $type }}" @checked($tripType === $type)>
-                    <span>{{ $label }}</span>
-                </label>
-            @endforeach
-        </fieldset>
+    <fieldset class="kn-flight-types" data-trip-types hidden>
+        <legend class="sr-only">{{ __('Trip type') }}</legend>
+        @foreach($tripTypes as $type => $label)
+            <label>
+                <input type="radio" name="trip_type" value="{{ $type }}" @checked($tripType === $type)>
+                <span>{{ $label }}</span>
+            </label>
+        @endforeach
+    </fieldset>
+
+    <div class="kn-flight-primary">
+        @include('Flight::frontend.duffel.search-leg', ['prefix' => '', 'isFirst' => true])
         <details class="kn-flight-travelers" @if($errors->hasAny(['adults', 'children', 'infants', 'cabin_class'])) open @endif>
-            <summary>
-                <i class="fa fa-user-o" aria-hidden="true"></i>
-                <span data-traveler-summary>{{ __('Travelers and cabin class') }}</span>
+            <summary class="kn-flight-date">
+                <span>{{ __('Travelers and cabin class') }}</span>
+                <span class="kn-flight-traveler-value">
+                    <span data-traveler-summary>{{ __('Choose') }}</span>
+                    <i class="fa fa-user-o" aria-hidden="true"></i>
+                </span>
             </summary>
             <div class="kn-flight-traveler-panel">
                 @foreach(['adults' => [__('Adults'), __('12 years and older'), 1], 'children' => [__('Children'), __('2 to 11 years'), 0], 'infants' => [__('Infants'), __('Under 2 years'), 0]] as $name => [$label, $age, $minimum])
@@ -70,7 +75,6 @@
         </details>
     </div>
 
-    @include('Flight::frontend.duffel.search-leg', ['prefix' => '', 'isFirst' => true])
     <div class="kn-flight-legs" data-extra-legs @if($tripType !== 'multi_city') hidden @endif>
         @for($index = 0; $index < $legCount; $index++)
             @include('Flight::frontend.duffel.search-leg', ['prefix' => 'legs.'.$index.'.', 'isFirst' => false])
