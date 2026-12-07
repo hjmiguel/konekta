@@ -50,6 +50,22 @@ document.querySelectorAll('[data-carrier-logo]').forEach((logo) => {
     if (logo.complete) sync();
 });
 
+document.querySelectorAll('[data-traveler-index]').forEach((traveler) => {
+    const title = traveler.querySelector('[data-traveler-title]');
+    const gender = traveler.querySelector('[data-traveler-gender]');
+    if (!title || !gender) return;
+
+    const linkedGender = () => title.selectedOptions[0]?.dataset.gender;
+    if (!gender.value && linkedGender()) gender.value = linkedGender();
+
+    title.addEventListener('change', () => {
+        if (linkedGender()) gender.value = linkedGender();
+    });
+    gender.addEventListener('change', () => {
+        if (gender.value && linkedGender() && gender.value !== linkedGender()) title.value = '';
+    });
+});
+
 document.querySelectorAll('[data-passenger-wizard]').forEach((form) => {
     const panels = [...form.querySelectorAll('[data-passenger-step]')];
     const progress = form.querySelector('[data-step-progress]');
