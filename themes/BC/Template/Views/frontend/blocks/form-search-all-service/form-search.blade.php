@@ -37,7 +37,10 @@
                         id="bc_{{ $service_type }}">
                         @switch($service_type)
                             @case('flight')
-                                @include('Flight::frontend.duffel.search-form', ['searchInput' => [], 'showTestNotice' => true])
+                                @include('Flight::frontend.duffel.search-form', [
+                                    'searchInput' => $flightSearchInput ?? [],
+                                    'showTestNotice' => $showFlightTestNotice ?? true,
+                                ])
                             @break
 
                             @case('visa')
