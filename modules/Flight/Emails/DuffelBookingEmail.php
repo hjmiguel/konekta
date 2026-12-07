@@ -21,9 +21,23 @@ class DuffelBookingEmail extends Mailable
     {
         $this->booking = $booking;
         $this->flightOrder = $flightOrder;
+        $offer = $flightOrder->offer_snapshot ?? [];
+        $carrier = ($order['owner'] ?? []) ?: ($offer['owner'] ?? null);
+        $currency = $order['total_currency'] ?? null;
         $this->ticketDetails = [
             'live_mode' => $order['live_mode'] ?? null,
-            'airline' => $order['owner']['name'] ?? null,
+            'carrier' => $carrier,
+            'conditions' => $order['conditions'] ?? $offer['conditions'] ?? [],
+            'slices' => $order['slices'] ?? [],
+            'fare_brand' => $order['slices'][0]['fare_brand_name'] ?? $offer['slices'][0]['fare_brand_name'] ?? null,
+            'base_fare' => isset($order['base_amount'], $currency) ? $order['base_amount'].' '.$currency : null,
+            'taxes' => isset($order['tax_amount'], $currency) ? $order['tax_amount'].' '.$currency : null,
+            'total' => 'AOA '.number_format($booking->total, 0, ',', '.'),
+            'payment' => $booking->getMeta('duffel_simulated_payment') === '1'
+                ? 'Simulação de pagamento'
+                : ($booking->gateway === 'proxypay' ? 'MULTICAIXA por referência' : null),
+            'issued_at' => now('Africa/Luanda')->toIso8601String(),
+            'sales_terms_url' => get_page_url(setting_item('booking_term_conditions')),
             'passengers' => array_map(
                 fn (array $passenger) => array_intersect_key($passenger, array_flip(['id', 'given_name', 'family_name'])),
                 $order['passengers'] ?? [],
@@ -45,13 +59,13 @@ class DuffelBookingEmail extends Mailable
         $subject = ($testMode ? '[TESTE] ' : '').'Konekta | Confirmação de voo / Flight confirmation | '.($reference ?: $bookingCode);
         $email = $this->subject($subject)->view('Flight::emails.duffel_booking', [
             'slices' => $slices,
-            'airline' => $this->ticketDetails['airline'],
+            'airline' => $this->ticketDetails['carrier']['name'] ?? null,
             'testMode' => $testMode,
             'hasAttachment' => $this->flightOrder->status === 'issued',
         ]);
 
         if ($this->flightOrder->status === 'issued') {
-            $pdf = (new FlightTicketPdf())->render($this->ticketDetails, $slices, $bookingCode, $reference, $testMode);
+            $pdf = (new FlightTicketPdf())->render($this->ticketDetails, $this->ticketDetails['slices'] ?: $slices, $bookingCode, $reference, $testMode);
             $filename = 'Konekta-Itinerario-'.preg_replace('/[^A-Za-z0-9-]+/', '-', $bookingCode).'.pdf';
             $email->attachData($pdf, $filename, ['mime' => 'application/pdf']);
         }
