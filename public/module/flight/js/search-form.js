@@ -106,9 +106,9 @@ function connectDateRange(form, range, departure, returnDate) {
     const trigger = range.querySelector('summary');
     const valueLabel = range.querySelector('[data-range-value]');
     const prompt = range.querySelector('[data-range-prompt]');
-    const monthLabel = range.querySelector('[data-calendar-month]');
-    const weekdays = range.querySelector('[data-calendar-weekdays]');
-    const days = range.querySelector('[data-calendar-days]');
+    const calendar = range.querySelector('[data-calendar-months]');
+    const panels = [...calendar.querySelectorAll('[data-month-panel]')];
+    const wideCalendar = window.matchMedia('(min-width: 768px)');
     const previous = range.querySelector('[data-month-step="-1"]');
     const locale = document.documentElement.lang || 'pt';
     const format = (options) => new Intl.DateTimeFormat(locale, {...options, timeZone: 'UTC'});
@@ -124,10 +124,12 @@ function connectDateRange(form, range, departure, returnDate) {
     let month = firstOfMonth(minimum);
     let selectingReturn = false;
 
-    for (let day = 4; day <= 10; day++) {
-        const cell = document.createElement('span');
-        cell.textContent = weekday.format(new Date(Date.UTC(2021, 0, day)));
-        weekdays.append(cell);
+    for (const weekdays of calendar.querySelectorAll('[data-calendar-weekdays]')) {
+        for (let day = 4; day <= 10; day++) {
+            const cell = document.createElement('span');
+            cell.textContent = weekday.format(new Date(Date.UTC(2021, 0, day)));
+            weekdays.append(cell);
+        }
     }
 
     function updateValue() {
@@ -136,15 +138,14 @@ function connectDateRange(form, range, departure, returnDate) {
         prompt.textContent = selectingReturn ? range.dataset.return : range.dataset.departure;
     }
 
-    function renderMonth(focusDate) {
-        monthLabel.textContent = monthName.format(month);
-        previous.disabled = month <= firstOfMonth(minimum);
+    function renderPanel(panel, visibleMonth) {
+        panel.querySelector('[data-calendar-month]').textContent = monthName.format(visibleMonth);
         const cells = document.createDocumentFragment();
-        const offset = (month.getUTCDay() + 6) % 7;
+        const offset = (visibleMonth.getUTCDay() + 6) % 7;
         for (let index = 0; index < offset; index++) cells.append(document.createElement('span'));
-        const length = dateAt(month, month.getUTCMonth() + 1, 0).getUTCDate();
+        const length = dateAt(visibleMonth, visibleMonth.getUTCMonth() + 1, 0).getUTCDate();
         for (let day = 1; day <= length; day++) {
-            const date = dateAt(month, month.getUTCMonth(), day);
+            const date = dateAt(visibleMonth, visibleMonth.getUTCMonth(), day);
             const key = iso(date);
             const button = document.createElement('button');
             const endpoint = key === departure.value || key === returnDate.value;
@@ -157,8 +158,16 @@ function connectDateRange(form, range, departure, returnDate) {
             button.classList.toggle('in-range', key > departure.value && key < returnDate.value);
             cells.append(button);
         }
-        days.replaceChildren(cells);
-        if (focusDate) days.querySelector(`[data-calendar-date="${focusDate}"]`)?.focus();
+        panel.querySelector('[data-calendar-days]').replaceChildren(cells);
+    }
+
+    function renderCalendar(focusDate) {
+        previous.disabled = month <= firstOfMonth(minimum);
+        for (const [index, panel] of panels.entries()) {
+            panel.hidden = index === 1 && !wideCalendar.matches;
+            if (!panel.hidden) renderPanel(panel, firstOfMonth(month, index));
+        }
+        if (focusDate) calendar.querySelector(`[data-month-panel]:not([hidden]) [data-calendar-date="${focusDate}"]`)?.focus();
     }
 
     range.addEventListener('toggle', () => {
@@ -167,16 +176,19 @@ function connectDateRange(form, range, departure, returnDate) {
         const start = departure.value && departure.value >= iso(minimum) ? departure.value : iso(minimum);
         month = firstOfMonth(fromISO(start));
         updateValue();
-        renderMonth(start);
+        renderCalendar(start);
+    });
+    wideCalendar.addEventListener('change', () => {
+        if (range.open) renderCalendar();
     });
     for (const button of range.querySelectorAll('[data-month-step]')) {
         button.addEventListener('click', () => {
             month = firstOfMonth(month, Number(button.dataset.monthStep));
-            renderMonth();
-            if (button.disabled) days.querySelector('button:not(:disabled)')?.focus();
+            renderCalendar();
+            if (button.disabled) calendar.querySelector('button:not(:disabled)')?.focus();
         });
     }
-    days.addEventListener('click', (event) => {
+    calendar.addEventListener('click', (event) => {
         const button = event.target.closest('[data-calendar-date]');
         if (!button || button.disabled) return;
         const date = button.dataset.calendarDate;
@@ -189,12 +201,12 @@ function connectDateRange(form, range, departure, returnDate) {
             departure.value = date;
             returnDate.value = '';
             selectingReturn = true;
-            renderMonth(date);
+            renderCalendar(date);
         }
         updateValue();
         form.dispatchEvent(new Event('change'));
     });
-    days.addEventListener('keydown', (event) => {
+    calendar.addEventListener('keydown', (event) => {
         const offsets = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7};
         const offset = offsets[event.key];
         if (offset === undefined || !event.target.dataset.calendarDate) return;
@@ -202,8 +214,10 @@ function connectDateRange(form, range, departure, returnDate) {
         const date = fromISO(event.target.dataset.calendarDate);
         date.setUTCDate(date.getUTCDate() + offset);
         if (date < minimum) return;
-        month = firstOfMonth(date);
-        renderMonth(iso(date));
+        if (!calendar.querySelector(`[data-month-panel]:not([hidden]) [data-calendar-date="${iso(date)}"]`)) {
+            month = date < month ? firstOfMonth(date) : firstOfMonth(month, 1);
+        }
+        renderCalendar(iso(date));
     });
     range.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape' || !range.open) return;
