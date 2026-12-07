@@ -1,5 +1,34 @@
 (function(){
     'use strict';
+    document.querySelectorAll('[data-suggest-url]').forEach(function(input){
+        var box=document.querySelector('[data-for="'+input.id+'"]');
+        if(!box)return;
+        var timer;
+        input.addEventListener('input',function(){
+            window.clearTimeout(timer);
+            var query=input.value.trim();
+            if(query.length<2){box.innerHTML='';return;}
+            timer=window.setTimeout(function(){
+                fetch(input.dataset.suggestUrl+'?query='+encodeURIComponent(query),{headers:{'Accept':'application/json'}})
+                    .then(function(response){return response.ok?response.json():{data:[]};})
+                    .then(function(result){
+                        box.innerHTML='';
+                        (result.data||[]).slice(0,8).forEach(function(place){
+                            if(!place.iata_code)return;
+                            var button=document.createElement('button');
+                            button.type='button';
+                            button.textContent=(place.name||place.city_name||place.iata_code)+' · '+place.iata_code;
+                            button.addEventListener('click',function(){input.value=place.iata_code;box.innerHTML='';});
+                            box.appendChild(button);
+                        });
+                    }).catch(function(){box.innerHTML='';});
+            },250);
+        });
+        document.addEventListener('click',function(event){if(!box.contains(event.target)&&event.target!==input)box.innerHTML='';});
+    });
+    document.querySelectorAll('[data-destination]').forEach(function(button){
+        button.addEventListener('click',function(){var dest=document.getElementById('duffel-destination');if(dest){dest.value=button.dataset.destination;dest.focus();}});
+    });
     document.querySelectorAll('[data-countdown]').forEach(function(el){
         var end=Date.parse(el.dataset.countdown);
         if(!Number.isFinite(end))return;
@@ -30,13 +59,14 @@ document.querySelectorAll('[data-passenger-wizard]').forEach((form) => {
     const actions = form.querySelector('[data-wizard-actions]');
     if (!panels.length || !progress || !previous || !next || !review || !actions) return;
     const last = panels.length - 1;
-    let step = 0;
+    const authRequired = form.hasAttribute('data-auth-required');
+    let step = form.hasAttribute('data-resume-review') ? last : 0;
     let returnToReview = false;
     const nextText = next.textContent;
 
     function render(focus = false) {
         panels.forEach((panel, index) => { panel.hidden = index !== step; });
-        previous.hidden = step === 0 && !returnToReview;
+        previous.hidden = authRequired || (step === 0 && !returnToReview);
         next.hidden = step === last;
         next.textContent = returnToReview
             ? (panels[last].querySelector('h2')?.textContent || nextText)
@@ -55,7 +85,7 @@ document.querySelectorAll('[data-passenger-wizard]').forEach((form) => {
                 const summary = document.createElement('span');
                 summary.textContent = text;
                 item.append(summary);
-                if (editLabel && panelIndex >= 0) {
+                if (!authRequired && editLabel && panelIndex >= 0) {
                     const edit = document.createElement('button');
                     edit.type = 'button';
                     edit.textContent = editLabel;
@@ -122,6 +152,10 @@ document.querySelectorAll('[data-passenger-wizard]').forEach((form) => {
     });
     next.addEventListener('click', advance);
     form.addEventListener('submit', (event) => {
+        if (authRequired) {
+            event.preventDefault();
+            return;
+        }
         if (step < last) {
             event.preventDefault();
             advance();
