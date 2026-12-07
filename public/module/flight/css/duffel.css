@@ -544,8 +544,8 @@
 
 .kn-checkout-payment-methods {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-    gap: 9px;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
     padding: 0;
     margin: 14px 0 0;
     border: 0;
@@ -560,30 +560,43 @@
 .kn-checkout-payment-option {
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 55px;
+    gap: 14px;
+    min-height: 86px;
     margin: 0;
-    padding: 10px;
+    padding: 12px 14px;
     border: 1px solid var(--kn-booking-border);
-    border-radius: 10px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(15, 44, 84, .05);
     cursor: pointer;
     font-size: 13px;
     font-weight: 600;
 }
 
 .kn-checkout-payment-logo {
-    width: 58px;
-    height: 38px;
-    flex: 0 0 58px;
-    border-radius: 6px;
+    width: 104px;
+    height: 58px;
+    flex: 0 0 104px;
+    padding: 4px;
+    border-radius: 9px;
     object-fit: contain;
     background: #fff;
 }
 
-.kn-checkout-payment-option span { display: grid; gap: 2px; }
-.kn-checkout-payment-option small { color: var(--kn-booking-muted); font-size: 11px; font-weight: 400; line-height: 1.25; }
+.kn-checkout-payment-logo--multicaixa_express { background: #13324f; }
+.kn-checkout-payment-logo--viaja_ja_pague_depois { width: 122px; flex-basis: 122px; }
+.kn-checkout-payment-option span { display: grid; gap: 3px; }
+.kn-checkout-payment-option strong { font-size: 14px; line-height: 1.2; }
+.kn-checkout-payment-option small { color: var(--kn-booking-muted); font-size: 11px; font-weight: 400; line-height: 1.35; }
 
 .kn-checkout-payment-option:has(input:checked) {
     border-color: var(--kn-booking-accent);
     background: var(--kn-booking-tint);
+}
+
+@media (max-width: 575px) {
+    .kn-checkout-payment-methods { grid-template-columns: 1fr; }
+    .kn-checkout-payment-option { min-height: 78px; padding: 10px 12px; gap: 11px; }
+    .kn-checkout-payment-logo { width: 88px; height: 52px; flex-basis: 88px; }
+    .kn-checkout-payment-logo--viaja_ja_pague_depois { width: 105px; flex-basis: 105px; }
 }
