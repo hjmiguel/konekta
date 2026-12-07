@@ -129,7 +129,7 @@
                         <label class="kn-checkout-payment-option">
                             <input type="radio" name="payment_method" value="{{ $id }}"
                                    @checked($selectedMethod === $id) required>
-                            <img class="kn-checkout-payment-logo" src="{{ asset($paymentLogos[$id]) }}" alt="{{ $label }}" loading="lazy">
+                            <img class="kn-checkout-payment-logo kn-checkout-payment-logo--{{ $id }}" src="{{ asset($paymentLogos[$id]) }}" alt="{{ $label }}" loading="lazy">
                             <span><strong>{{ $label }}</strong><small>{{ $paymentDescriptions[$id] ?? '' }}</small></span>
                         </label>
                     @endforeach
