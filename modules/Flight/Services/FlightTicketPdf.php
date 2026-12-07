@@ -3,25 +3,28 @@
 namespace Modules\Flight\Services;
 
 use DateTimeImmutable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 
 final class FlightTicketPdf
 {
-    private const INK = '0.10 0.09 0.20';
-    private const ACCENT = '0.79 0.08 0.32';
-    private const MUTED = '0.33 0.31 0.39';
-    private const TINT = '0.97 0.95 0.98';
-    private const WHITE = '1 1 1';
-
     public function render(array $details, array $slices, string $bookingCode, ?string $reference, bool $testMode): string
     {
+        $layout = json_decode(file_get_contents(__DIR__.'/../Resources/flight-ticket-layout.json'), true, 512, JSON_THROW_ON_ERROR);
+        $background = gzuncompress(base64_decode($layout['drawing']));
+        foreach ($layout['labels'] as [$x, $y, $size, $font, $label]) {
+            $background .= $this->text($label, $x, $y, $size, $font);
+        }
+
         $segments = [];
         foreach ($slices as $slice) {
-            foreach ($slice['segments'] ?? [] as $segment) {
-                $segments[] = $segment;
-            }
+            array_push($segments, ...($slice['segments'] ?? []));
         }
-        $chunks = array_chunk($segments, 4) ?: [[]];
-        $airline = $details['airline'] ?? $segments[0]['marketing_carrier']['name'] ?? $segments[0]['operating_carrier']['name'] ?? '';
+        $chunks = array_chunk($segments, 2) ?: [[]];
+        $carrier = $details['carrier'] ?? $segments[0]['marketing_carrier'] ?? $segments[0]['operating_carrier'] ?? [];
+        $name = $carrier['name'] ?? $details['airline'] ?? '';
+        $code = $carrier['iata_code'] ?? '';
+        $logo = $layout['logos'][$code] ?? $this->fetchLogo($code);
         $documents = [];
         foreach ($details['documents'] as $document) {
             foreach ($document['passenger_ids'] ?? [] as $id) {
@@ -31,66 +34,127 @@ final class FlightTicketPdf
             }
         }
 
-        $pages = [];
-        foreach ($details['passengers'] ?: [[]] as $passenger) {
-            $name = trim(($passenger['given_name'] ?? '').' '.($passenger['family_name'] ?? ''));
-            $tickets = array_unique($documents[$passenger['id'] ?? ''] ?? []);
-            foreach ($chunks as $chunk) {
-                $pages[] = $this->page($chunk, $name, $tickets, $airline, $bookingCode, $reference, $testMode);
+        $links = [];
+        foreach ([
+            ['Condições gerais de transporte da companhia', $carrier['conditions_of_carriage_url'] ?? null],
+            ['Termos de utilização da Konekta', $details['sales_terms_url'] ?? null],
+        ] as [$label, $url]) {
+            if (is_string($url) && str_starts_with($url, 'https://') && filter_var($url, FILTER_VALIDATE_URL)) {
+                $links[] = [$label, $url];
             }
         }
 
-        return $this->document($pages);
+        $pages = [];
+        foreach ($details['passengers'] ?: [[]] as $passenger) {
+            $passengerName = trim(($passenger['given_name'] ?? '').' '.($passenger['family_name'] ?? ''));
+            $tickets = array_unique($documents[$passenger['id'] ?? ''] ?? []);
+            foreach ($chunks as $chunk) {
+                $fields = [
+                    'gerado' => $this->date($details['issued_at'] ?? null),
+                    'passageiro' => $passengerName ?: 'Consultar reserva',
+                    'reserva' => $reference ?: $bookingCode,
+                    'bilhete' => $tickets ? implode(' / ', $tickets) : 'Por confirmar',
+                    'tarifa' => $details['base_fare'] ?? '-',
+                    'taxas' => $details['taxes'] ?? '-',
+                    'total' => $details['total'] ?? '-',
+                    'pagamento' => $details['payment'] ?? '-',
+                    'data_compra' => $this->date($details['issued_at'] ?? null),
+                    'contactos' => 'info@konekta.ao  |  '.$bookingCode,
+                    'restricao' => 'Consultar as condições específicas da tarifa',
+                    'codigo_tour' => $details['tour_code'] ?? '-',
+                    'aviso' => $testMode ? 'Ambiente de teste. Sem validade para embarque.' : 'Recibo de viagem. Apresente o cartão de embarque emitido no check-in.',
+                    'nome_tarifa' => $details['fare_brand'] ?? 'Consultar tarifa da companhia',
+                    'alt_antes' => $this->condition($details['conditions']['change_before_departure'] ?? null),
+                    'alt_depois' => $this->condition($details['conditions']['change_after_departure'] ?? null),
+                    'cancel_antes' => $this->condition($details['conditions']['refund_before_departure'] ?? null),
+                    'cancel_depois' => $this->condition($details['conditions']['refund_after_departure'] ?? null),
+                    'no_show' => $this->condition($details['conditions']['no_show'] ?? null),
+                ];
+                $page = $background;
+                if ($logo) {
+                    [$w, $h] = $logo;
+                    $scale = min(112 / $w, 30 / $h);
+                    $w *= $scale;
+                    $h *= $scale;
+                    $page .= sprintf("\nq %.3F 0 0 %.3F %.3F %.3F cm /Logo Do Q\n", $w, $h, (595 - $w) / 2, 842 - 24 - (30 + $h) / 2);
+                }
+                $page .= $this->text($name ?: 'COMPANHIA DA RESERVA', 227, 63, 8.6, 'B', 145);
+                if ($testMode) {
+                    $page .= $this->text('MODELO  |  SEM VALIDADE PARA EMBARQUE', 413, 76, 6.5, 'B', 149);
+                }
+                $page .= $tickets
+                    ? $this->text('RECIBO DE BILHETE ELECTRÓNICO', 357, 94, 11.5, 'B', 204)
+                    : $this->text('ITINERÁRIO DE VOO', 435, 94, 11.5, 'B', 126);
+                $page .= $this->text('Companhia da reserva: '.($name ?: 'Consultar a reserva'), 37, 112, 8.8, 'I', 305);
+                foreach ($chunk as $i => $segment) {
+                    $prefix = 'trecho_'.($i + 1).'_';
+                    $marketing = $segment['marketing_carrier'] ?? [];
+                    $operator = $segment['operating_carrier']['name'] ?? $marketing['name'] ?? '';
+                    $page .= $this->text($operator, 37, $i === 0 ? 186.2 : 254.4, 6, 'R', 86);
+                    $segmentPassenger = [];
+                    foreach ($segment['passengers'] ?? [] as $candidate) {
+                        if (isset($passenger['id']) && ($candidate['passenger_id'] ?? null) === $passenger['id']) {
+                            $segmentPassenger = $candidate;
+                            break;
+                        }
+                    }
+                    $fields += [
+                        $prefix.'voo' => ($marketing['iata_code'] ?? '').($segment['marketing_carrier_flight_number'] ?? ''),
+                        $prefix.'estado' => 'Confirmado',
+                        $prefix.'partida' => $this->airport($segment['origin'] ?? [], $segment['origin_terminal'] ?? null),
+                        $prefix.'partida_hora' => $this->date($segment['departing_at'] ?? null),
+                        $prefix.'chegada' => $this->airport($segment['destination'] ?? [], $segment['destination_terminal'] ?? null),
+                        $prefix.'chegada_hora' => $this->date($segment['arriving_at'] ?? null),
+                        $prefix.'classe' => $segmentPassenger['cabin_class_marketing_name'] ?? '-',
+                        $prefix.'tarifa' => $segmentPassenger['fare_basis_code'] ?? '-',
+                        $prefix.'bagagem' => $this->baggage($segmentPassenger['baggages'] ?? null),
+                    ];
+                }
+                foreach ($fields as $key => $value) {
+                    [$x, $y, $width] = $layout['fields'][$key];
+                    $page .= $this->text((string) $value, $x, $y, 7, 'R', $width);
+                }
+                foreach ($links as $i => [$label]) {
+                    $page .= $this->text($label, 34.6, 709 + 13 * $i, 7.4, 'B', 260);
+                }
+                $page .= $this->text('Para informações do voo, consulte a companhia aérea que opera o trecho.', 34.6, 773.7, 7.1);
+                $page .= $this->text('Este documento não substitui o cartão de embarque.', 34.6, 822.2, 6.1);
+                $pages[] = $page;
+            }
+        }
+
+        return $this->document($pages, $layout, $logo, $links);
     }
 
-    private function page(array $segments, string $name, array $tickets, string $airline, string $bookingCode, ?string $reference, bool $testMode): string
+    private function condition(?array $condition): string
     {
-        $page = $this->box(0, 0, 595, 122, self::INK);
-        $page .= $this->box(36, 28, 4, 66, self::ACCENT);
-        $page .= $this->text('COMPANHIA AÉREA / AIRLINE', 51, 40, 10, true, self::WHITE);
-        $page .= $this->text($airline ?: 'Consultar a reserva / See booking', 51, 70, 24, true, self::WHITE, 490);
-        $page .= $this->text($tickets ? 'Bilhete electrónico / Electronic ticket' : 'Itinerário de voo / Flight itinerary', 51, 99, 13, false, self::WHITE);
-        if ($testMode) {
-            $page .= $this->text('TESTE / TEST', 443, 40, 11, true, self::WHITE);
+        $allowed = $condition['allowed'] ?? null;
+        if ($allowed === null) return 'Consultar companhia';
+        if (!$allowed) return 'Não permitido';
+        if (!is_numeric($condition['penalty_amount'] ?? null)) return 'Permitido; penalização por confirmar';
+        if ((float) $condition['penalty_amount'] === 0.0) return 'Permitido; sem penalização indicada';
+        if (empty($condition['penalty_currency'])) return 'Permitido; moeda da penalização por confirmar';
+
+        return 'Permitido; penalização '.$condition['penalty_amount'].' '.$condition['penalty_currency'];
+    }
+
+    private function baggage(?array $bags): string
+    {
+        if ($bags === null) return 'Consultar';
+        $checked = $cabin = 0;
+        foreach ($bags as $bag) {
+            if (($bag['type'] ?? '') === 'checked') $checked += (int) ($bag['quantity'] ?? 0);
+            if (($bag['type'] ?? '') === 'carry_on') $cabin += (int) ($bag['quantity'] ?? 0);
         }
 
-        $page .= $this->text('VIAJANTE / TRAVELER', 36, 154, 10, true, self::MUTED);
-        $page .= $this->text($name ?: 'Consultar a reserva / See booking', 36, 177, 19, true, self::INK, 520);
-        $page .= $this->box(36, 194, 523, 68, self::TINT);
-        $page .= $this->text('LOCALIZADOR / AIRLINE REFERENCE', 50, 217, 9, true, self::MUTED);
-        $page .= $this->text($reference ?: 'Consultar a reserva', 50, 242, 17, true, self::INK, 200);
-        $page .= $this->text('RESERVA KONEKTA / BOOKING', 312, 217, 9, true, self::MUTED);
-        $page .= $this->text($bookingCode, 312, 242, 17, true, self::INK, 222);
-        if ($tickets) {
-            $page .= $this->text('N.º DO BILHETE / TICKET NO.  '.implode(' / ', $tickets), 36, 290, 11, true, self::INK, 520);
-        }
-        $page .= $this->text('PERCURSO / FLIGHT DETAILS', 36, 321, 11, true, self::ACCENT);
+        return "$checked porão / $cabin mão";
+    }
 
-        foreach ($segments as $i => $segment) {
-            $top = 335 + (102 * $i);
-            $marketing = $segment['marketing_carrier'] ?? [];
-            $operator = $segment['operating_carrier']['name'] ?? $marketing['name'] ?? '';
-            $number = ($marketing['iata_code'] ?? '').($segment['marketing_carrier_flight_number'] ?? '');
-            $page .= $this->box(36, $top, 523, 92, self::TINT);
-            $flight = trim($number.($operator ? "  |  Operado por / Operated by $operator" : ''));
-            $page .= $this->text($flight, 50, $top + 19, 10, true, self::MUTED, 495);
-            $page .= $this->text($segment['origin']['iata_code'] ?? '-', 50, $top + 46, 23, true);
-            $page .= $this->text('>', 278, $top + 46, 18, true, self::ACCENT);
-            $page .= $this->text($segment['destination']['iata_code'] ?? '-', 317, $top + 46, 23, true);
-            $page .= $this->text($segment['origin']['city_name'] ?? $segment['origin']['name'] ?? '', 50, $top + 64, 10, false, self::MUTED, 217);
-            $page .= $this->text($segment['destination']['city_name'] ?? $segment['destination']['name'] ?? '', 317, $top + 64, 10, false, self::MUTED, 218);
-            $page .= $this->text('Partida / Dep.  '.$this->date($segment['departing_at'] ?? null), 50, $top + 82, 11, true);
-            $page .= $this->text('Chegada / Arr.  '.$this->date($segment['arriving_at'] ?? null), 317, $top + 82, 11, true);
-        }
-        if (!$segments) {
-            $page .= $this->text('Consulte o itinerário na sua reserva / See the itinerary in your booking.', 36, 351, 12);
-        }
-        $page .= $this->box(36, 758, 523, 1, self::TINT);
-        $page .= $this->text('Horários locais. Consulte a companhia operadora para o check-in e cartão de embarque.', 36, 778, 10, false, self::MUTED, 520);
-        $page .= $this->text('Local times. Check with the operating airline for check-in and your boarding pass.', 36, 796, 10, false, self::MUTED, 520);
-        $page .= $this->text('Escritório de venda / Sales office: Konekta  |  info@konekta.ao', 36, 820, 11, true, self::ACCENT, 520);
+    private function airport(array $airport, ?string $terminal): string
+    {
+        $label = trim(($airport['iata_code'] ?? '').' '.($airport['city_name'] ?? $airport['name'] ?? ''));
 
-        return $page;
+        return $terminal ? "$label · T$terminal" : $label;
     }
 
     private function date(?string $value): string
@@ -98,39 +162,71 @@ final class FlightTicketPdf
         return $value ? (new DateTimeImmutable($value))->format('d/m/Y H:i') : '-';
     }
 
-    private function box(int $x, int $top, int $width, int $height, string $color): string
+    private function fetchLogo(string $code): ?array
     {
-        $y = 842 - $top - $height;
-
-        return "$color rg $x $y $width $height re f\n";
+        if (!class_exists(\Imagick::class) || !preg_match('/^[A-Z0-9]{2}$/D', $code)) return null;
+        try {
+            return Cache::remember('duffel.ticket_logo.'.$code, 86400, function () use ($code) {
+                $response = Http::timeout(3)->withOptions(['allow_redirects' => false])
+                    ->get("https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/$code.svg");
+                $svg = $response->body();
+                if (!$response->successful() || strlen($svg) > 200000
+                    || !str_contains($svg, '<svg') || preg_match('/<!DOCTYPE|<!ENTITY|<image|<script|<foreignObject|@import|(?:href|src)\s*=\s*["\x27]\s*[^#]/i', $svg)) {
+                    return null;
+                }
+                $image = new \Imagick();
+                $image->setBackgroundColor('white');
+                $image->readImageBlob($svg, 'logo.svg');
+                $image->thumbnailImage(215, 68, true);
+                $image->setImageAlphaChannel(\Imagick::ALPHACHANNEL_REMOVE);
+                $image->setImageFormat('jpeg');
+                return [$image->getImageWidth(), $image->getImageHeight(), base64_encode($image->getImageBlob())];
+            });
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
-    private function text(string $value, int $x, int $top, int $size, bool $bold = false, string $color = self::INK, int $width = 520): string
+    private function text(string $value, float $x, float $top, float $size, string $font = 'R', float $width = 520): string
     {
         $clean = preg_replace('/[\x00-\x1F\x7F]/', ' ', $value);
-        $encoded = iconv('UTF-8', 'Windows-1252//TRANSLIT//IGNORE', $clean);
-        $scale = min(100, (int) (100 * $width / max(1, strlen($encoded) * $size * 0.75)));
-        $y = 842 - $top;
-        $font = $bold ? 'F2' : 'F1';
-        $hex = bin2hex($encoded);
-
-        return "$color rg BT /$font $size Tf $scale Tz 1 0 0 1 $x $y Tm <$hex> Tj ET\n";
+        $encoded = iconv('UTF-8', 'Windows-1252//TRANSLIT//IGNORE', $clean) ?: '';
+        $scale = min(100, (int) (100 * $width / max(1, strlen($encoded) * $size * 0.63)));
+        return sprintf("\n0 0 0 rg BT /%s %.2F Tf %d Tz 1 0 0 1 %.2F %.2F Tm <%s> Tj ET\n",
+            $font, $size, $scale, $x, 841.89 - $top, bin2hex($encoded)
+        );
     }
 
-    private function document(array $pages): string
+    private function document(array $pages, array $layout, ?array $logo, array $links): string
     {
-        $objects = [
-            1 => '<< /Type /Catalog /Pages 2 0 R >>',
-            2 => '',
-            3 => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
-            4 => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
-        ];
+        $objects = [1 => '<< /Type /Catalog /Pages 2 0 R >>', 2 => ''];
+        foreach (['Helvetica', 'Helvetica-Bold', 'Helvetica-Oblique'] as $font) {
+            $objects[] = "<< /Type /Font /Subtype /Type1 /BaseFont /$font /Encoding /WinAnsiEncoding >>";
+        }
+        $resources = '<< /Font << /R 3 0 R /B 4 0 R /I 5 0 R >>';
+        if ($logo) {
+            [$w, $h, $encoded] = $logo;
+            $jpg = base64_decode($encoded);
+            $id = count($objects) + 1;
+            $objects[$id] = "<< /Type /XObject /Subtype /Image /Width $w /Height $h /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ".strlen($jpg)." >>\nstream\n".$jpg."\nendstream";
+            $resources .= " /XObject << /Logo $id 0 R >>";
+        }
+        $resources .= ' >>';
+        $annotations = [];
+        foreach ($links as $i => [,$url]) {
+            $id = count($objects) + 1;
+            $top = 842 - (709 + 13 * $i);
+            $bottom = $top - 2;
+            $objects[$id] = "<< /Type /Annot /Subtype /Link /Rect [34 $bottom 290 ".($top + 10)."] /Border [0 0 0] /A << /S /URI /URI <".bin2hex($url).'> >> >>';
+            $annotations[] = "$id 0 R";
+        }
+        $annotations = $annotations ? ' /Annots ['.implode(' ', $annotations).']' : '';
         $kids = [];
         foreach ($pages as $page) {
             $id = count($objects) + 1;
             $stream = $id + 1;
             $kids[] = "$id 0 R";
-            $objects[$id] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents $stream 0 R >>";
+            $objects[$id] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {$layout['width']} {$layout['height']}] /Resources $resources /Contents $stream 0 R$annotations >>";
             $objects[$stream] = '<< /Length '.strlen($page)." >>\nstream\n".$page.'endstream';
         }
         $objects[2] = '<< /Type /Pages /Kids ['.implode(' ', $kids).'] /Count '.count($pages).' >>';
