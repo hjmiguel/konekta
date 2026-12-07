@@ -406,3 +406,113 @@ body.kn-bd .kn-empty{display:none!important}
 .kn-btn-o{background:#fff!important;color:#222!important;border:1px solid #222!important}
 @media print{.bc_header,.bc_topbar,.bc_footer,.admin-bar,.kn-actions-bar,.kn-ref-again,.kn-ref-ov{display:none!important}}
 @media (max-width:767px){.kn-bs-t{font-size:22px}body.kn-bd .kn-notice>*{margin-bottom:16px}}
+.kn-featured-home {
+    --kn-featured-ink: #24202c;
+    --kn-featured-muted: #645e6c;
+    --kn-featured-border: #e6e1e7;
+    --kn-featured-accent: #9e1643;
+    margin: 30px auto 44px;
+}
+
+.kn-featured-airlines {
+    padding: 16px 20px;
+    border: 1px solid var(--kn-featured-border);
+    border-radius: 16px;
+    background: linear-gradient(120deg, #fff6f9 0%, #fff 55%, #f6f6fb 100%);
+}
+
+.kn-featured-airlines h2 {
+    margin: 0 0 13px;
+    color: var(--kn-featured-ink);
+    font-size: 15px;
+    font-weight: 650;
+}
+
+.kn-featured-airlines ul {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.kn-featured-airlines li {
+    display: grid;
+    grid-template-rows: 44px auto;
+    justify-items: center;
+    gap: 5px;
+    color: var(--kn-featured-muted);
+    font-size: 11px;
+    text-align: center;
+}
+
+.kn-featured-airlines img { width: min(100%, 66px); height: 42px; object-fit: contain; }
+
+.kn-home-flights { margin-top: 30px; }
+.kn-home-flights header { margin-bottom: 18px; }
+.kn-home-flights h2 { margin: 0 0 5px; color: var(--kn-featured-ink); font-size: clamp(1.5rem, 3vw, 2rem); }
+.kn-home-flights p { margin: 0; color: var(--kn-featured-muted); }
+
+.kn-home-flight-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.kn-home-flight-card {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--kn-featured-border);
+    border-radius: 14px;
+    background: #fff;
+    color: var(--kn-featured-ink);
+    text-decoration: none;
+}
+
+.kn-home-flight-card:hover { text-decoration: none; border-color: var(--kn-featured-accent); }
+.kn-home-flight-card:focus-visible { outline: 2px solid var(--kn-featured-accent); outline-offset: 3px; }
+.kn-home-flight-card > img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.85;
+    object-fit: cover;
+    background: #f7f3f7;
+}
+
+.kn-home-flight-text { grid-row: 2; padding: 12px 14px 7px; }
+.kn-home-flight-text > span { color: var(--kn-featured-muted); font-size: 12px; }
+.kn-home-flight-text > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.kn-home-flight-text h3 { margin: 4px 0; font-size: 1.08rem; font-weight: 650; }
+.kn-home-flight-text > div > span { color: var(--kn-featured-muted); font-size: 12px; font-weight: 650; }
+
+.kn-home-flight-action {
+    grid-row: 3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin: 0 14px;
+    padding: 9px 0 12px;
+    border-top: 1px solid var(--kn-featured-border);
+    color: var(--kn-featured-accent);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+@media (max-width: 900px) {
+    .kn-featured-airlines ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .kn-home-flight-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 440px) {
+    .kn-featured-airlines { padding: 12px; }
+    .kn-featured-airlines ul { gap: 10px 6px; }
+    .kn-home-flight-grid { gap: 9px; }
+    .kn-home-flight-text { padding-inline: 9px; }
+    .kn-home-flight-text > div { align-items: start; flex-direction: column; gap: 0; }
+    .kn-home-flight-action { margin-inline: 9px; }
+}
