@@ -114,7 +114,10 @@
             @if(!empty($paymentOptions))
                 @php
                     $selectedMethod = $checkoutInput('payment_method', $defaultPaymentOption);
-                    $paymentIcons = ['visa' => 'fa-cc-visa', 'multicaixa_express' => 'fa-mobile', 'viaja_ja_pague_depois' => 'fa-calendar'];
+                    $paymentLogos = [
+                        'viaja_ja_pague_depois' => 'module/flight/images/viaja-ja-pague-depois.png',
+                        'multicaixa_express' => 'module/flight/images/multicaixa-express.jpg',
+                    ];
                     $paymentDescriptions = [
                         'viaja_ja_pague_depois' => __('Submit your request for review. Ticketing only continues after authorised financing and fare revalidation.'),
                         'multicaixa_express' => __('Receive a Multicaixa reference in Kz. Payment and ticketing remain subject to the effective airline deadline.'),
@@ -126,7 +129,7 @@
                         <label class="kn-checkout-payment-option">
                             <input type="radio" name="payment_method" value="{{ $id }}"
                                    @checked($selectedMethod === $id) required>
-                            <i class="fa {{ $paymentIcons[$id] ?? 'fa-credit-card' }}" aria-hidden="true"></i>
+                            <img class="kn-checkout-payment-logo" src="{{ asset($paymentLogos[$id]) }}" alt="{{ $label }}" loading="lazy">
                             <span><strong>{{ $label }}</strong><small>{{ $paymentDescriptions[$id] ?? '' }}</small></span>
                         </label>
                     @endforeach
