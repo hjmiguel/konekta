@@ -16,11 +16,10 @@
     };
     $checkoutDraft ??= [];
     $checkoutInput = fn ($key, $default = '') => old($key, data_get($checkoutDraft, $key, $default));
-    $authRequired = !$profile && $checkoutDraft;
     [$authPrompt, $authResumeHint] = match (strtolower(substr(app()->getLocale(), 0, 2))) {
-        'pt' => ['Entre ou crie uma conta para confirmar a pré-reserva.', 'Depois de entrar, pode rever os dados e confirmar.'],
-        'fr' => ['Connectez-vous ou créez un compte pour confirmer la préréservation.', 'Après connexion, vous pourrez vérifier et confirmer les informations.'],
-        default => ['Sign in or create an account to confirm the pre-booking.', 'After signing in, you can review the details and confirm.'],
+        'pt' => ['Entre na sua conta para continuar', 'Depois de entrar, pode preencher os dados dos viajantes para o voo escolhido.'],
+        'fr' => ['Connectez-vous pour continuer', 'Après connexion, renseignez les voyageurs du vol sélectionné.'],
+        default => ['Sign in to continue', 'After signing in, enter the traveler details for your selected flight.'],
     };
     $travelerCount = count($offer['passengers'] ?? []);
     $profileCountry = $profile->country ?? '';
@@ -41,8 +40,20 @@
     @endif
 
     <div class="kn-checkout-grid">
+    @if(!$profile)
+        <section class="kn-checkout-panel" aria-labelledby="kn-flight-auth-title">
+            <h2 id="kn-flight-auth-title">{{ $authPrompt }}</h2>
+            <p>{{ $authResumeHint }}</p>
+            <div class="kn-checkout-actions">
+                <a href="{{ route('login') }}" data-toggle="modal" data-target="#login" class="btn btn-primary">{{ __('Login') }}</a>
+                @if(is_enable_registration())
+                    <a href="{{ route('auth.register') }}" data-toggle="modal" data-target="#register" class="btn btn-outline-primary">{{ __('Sign Up') }}</a>
+                @endif
+            </div>
+        </section>
+    @else
     <form method="post" action="{{ route('flight.duffel.book.store') }}" class="duffel-passenger-form kn-checkout-form" data-passenger-wizard
-          @if($checkoutDraft) data-resume-review @endif @if($authRequired) data-auth-required @endif
+          @if($checkoutDraft) data-resume-review @endif
           data-edit-contact="{{ $editContactLabel }}" data-edit-traveler="{{ $editTravelerLabel }}">
         <div class="kn-checkout-progress">
             <ol>
@@ -117,27 +128,15 @@
                     </div>
                 </section>
             @endif
-            @if($authRequired)
-                <div class="kn-checkout-method" role="status">
-                    <div>
-                        <p><strong>{{ $authPrompt }}</strong></p>
-                        <p>{{ $authResumeHint }}</p>
-                        <a href="{{ route('login') }}" data-toggle="modal" data-target="#login" class="btn btn-primary">{{ __('Login') }}</a>
-                        @if(is_enable_registration())
-                            <a href="{{ route('auth.register') }}" data-toggle="modal" data-target="#register" class="btn btn-outline-primary">{{ __('Sign Up') }}</a>
-                        @endif
-                    </div>
-                </div>
-            @else
-                <label class="duffel-terms kn-checkout-terms"><input type="checkbox" name="accept_terms" value="1" required> {{ __('I have read and accept the terms and conditions.') }}</label>
-                <button type="submit" class="btn btn-primary kn-checkout-primary">{{ !empty($paymentOptions) ? $confirmWithoutPaymentLabel : __('Continue to Multicaixa sandbox') }}</button>
-            @endif
+            <label class="duffel-terms kn-checkout-terms"><input type="checkbox" name="accept_terms" value="1" required> {{ __('I have read and accept the terms and conditions.') }}</label>
+            <button type="submit" class="btn btn-primary kn-checkout-primary">{{ !empty($paymentOptions) ? $confirmWithoutPaymentLabel : __('Continue to Multicaixa sandbox') }}</button>
         </section>
         <div data-wizard-actions hidden class="kn-checkout-actions">
             <button type="button" class="btn btn-outline-primary" data-step-back>‹ {{ __('Previous') }}</button>
             <button type="button" class="btn btn-primary" data-step-next>{{ __('Next') }} ›</button>
         </div>
     </form>
+    @endif
     <aside class="kn-checkout-summary kn-checkout-panel" aria-labelledby="kn-booking-summary">
         @php
             $quoteCurrency = $quote['currency'] ?? '';
