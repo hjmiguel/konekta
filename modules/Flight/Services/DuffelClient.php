@@ -19,13 +19,14 @@ class DuffelClient
         }
     }
 
-    public function request(string $method, string $path, array $query = [], ?array $payload = null, ?string $idempotencyKey = null): array
+    public function request(string $method, string $path, array $query = [], ?array $payload = null, ?string $idempotencyKey = null, bool $retry = true): array
     {
         $this->assertTestMode();
         $token = (string) config('services.duffel.access_token_test');
         $url = rtrim(config('services.duffel.api_url', 'https://api.duffel.com'), '/') . '/' . ltrim($path, '/');
 
-        for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; $attempt++) {
+        $maxAttempts = $retry ? self::MAX_ATTEMPTS : 1;
+        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
             try {
                 $headers = ['Duffel-Version' => self::VERSION, 'Accept' => 'application/json'];
                 if ($idempotencyKey) $headers['Idempotency-Key'] = $idempotencyKey;
@@ -37,7 +38,7 @@ class DuffelClient
                 if ($payload !== null) $options['json'] = $payload;
                 $response = $pending->send(strtoupper($method), $url, $options);
             } catch (\Illuminate\Http\Client\ConnectionException $e) {
-                if ($attempt < self::MAX_ATTEMPTS) {
+                if ($attempt < $maxAttempts) {
                     usleep($attempt * 200000);
                     continue;
                 }
@@ -46,7 +47,7 @@ class DuffelClient
             }
 
             if ($response->status() === 429 || $response->serverError()) {
-                if ($attempt < self::MAX_ATTEMPTS) {
+                if ($attempt < $maxAttempts) {
                     $retryAfter = min(2, max(0, (int) $response->header('Retry-After', $attempt)));
                     usleep(max($retryAfter, $attempt) * 250000);
                     continue;

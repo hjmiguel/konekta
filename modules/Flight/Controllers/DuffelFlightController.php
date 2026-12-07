@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Carbon\Carbon;
@@ -25,6 +26,8 @@ class DuffelFlightController extends Controller
     ];
 
     private const DEFAULT_SIMULATION_METHOD = 'multicaixa_express';
+    private const FLEX_DAYS = 3;
+    private const FLEX_SEARCHES_PER_MINUTE = 6;
     private DuffelClient $client;
     private DuffelPricing $pricing;
     private DuffelBookingService $bookings;
@@ -74,15 +77,25 @@ class DuffelFlightController extends Controller
 
     public function search(Request $request)
     {
+        $flexQuote = $request->boolean('flex_quote');
+        if ($flexQuote && (!$request->isMethod('get') || !$request->hasValidSignature())) {
+            abort(403);
+        }
+        $requestedAirlines = $request->input('airline', []);
+        if (!is_array($requestedAirlines)) {
+            $request->merge(['airline' => $requestedAirlines === '' ? [] : [$requestedAirlines]]);
+        }
         $validator = Validator::make($request->all(), [
             'stops' => ['nullable', 'in:any,0,1,2'],
             'checked_bag' => ['nullable', 'boolean'],
-            'airline' => ['nullable', 'regex:/^[A-Z0-9]{2}$/'],
+            'airline' => ['nullable', 'array', 'max:20'],
+            'airline.*' => ['regex:/^[A-Z0-9]{2}$/i'],
             'departure_period' => ['nullable', 'in:any,morning,afternoon,evening,night'],
             'min_price' => ['nullable', 'numeric', 'min:0'],
             'max_price' => ['nullable', 'numeric', 'min:0'],
             'sort' => ['nullable', 'in:cheapest,highest,fastest'],
             'page' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'flex_anchor' => ['nullable', 'date_format:Y-m-d'],
             'trip_type' => ['nullable', 'in:round_trip,one_way,multi_city'],
             'origin' => ['required', 'regex:/\A[A-Z]{3}\z/i'],
             'destination' => ['required', 'regex:/\A[A-Z]{3}\z/i'],
@@ -154,9 +167,12 @@ class DuffelFlightController extends Controller
         ]];
         $cacheKey = 'duffel.offer_request.' . sha1(json_encode($payload));
         try {
-            $result = Cache::remember($cacheKey, 300, function () use ($payload) {
-                return $this->client->request('POST', '/air/offer_requests', ['return_offers' => 'true'], $payload);
-            });
+            $result = $flexQuote
+                ? $this->flexSearch($cacheKey, $payload)
+                : Cache::remember($cacheKey, 300, fn () => $this->client->request('POST', '/air/offer_requests', ['return_offers' => 'true'], $payload));
+            if ($result === null) {
+                return response()->json(['price' => null], 429);
+            }
             $requestData = $result['data'] ?? [];
             $offers = $requestData['offers'] ?? [];
             $rows = [];
@@ -184,10 +200,10 @@ class DuffelFlightController extends Controller
                     return $max <= (int) $maxStops;
                 }));
             }
-            $airline = strtoupper((string) $request->input('airline'));
-            if ($airline) {
-                $rows = array_values(array_filter($rows, function ($offer) use ($airline) {
-                    foreach ($offer['konekta_summary']['slices'] as $slice) foreach ($slice['carriers'] as $carrier) if (($carrier['iata_code'] ?? '') === $airline) return true;
+            $selectedAirlines = array_values(array_filter(array_map('strtoupper', $validated['airline'] ?? [])));
+            if ($selectedAirlines) {
+                $rows = array_values(array_filter($rows, function ($offer) use ($selectedAirlines) {
+                    foreach ($offer['konekta_summary']['slices'] as $slice) foreach ($slice['carriers'] as $carrier) if (in_array(($carrier['iata_code'] ?? ''), $selectedAirlines, true)) return true;
                     return false;
                 }));
             }
@@ -211,6 +227,10 @@ class DuffelFlightController extends Controller
             $maxPrice = isset($validated['max_price']) ? (float) $validated['max_price'] : INF;
             $rows = array_filter($rows, fn ($offer) => $offer['konekta_price']['selling_aoa'] >= $minPrice
                 && $offer['konekta_price']['selling_aoa'] <= $maxPrice);
+            $cheapest = $rows ? min(array_column(array_column($rows, 'konekta_price'), 'selling_aoa')) : null;
+            if ($flexQuote) {
+                return response()->json(['price' => $cheapest]);
+            }
             $sort = $validated['sort'] ?? 'cheapest';
             usort($rows, static function ($a, $b) use ($sort) {
                 $price = $a['konekta_price']['selling_aoa'] <=> $b['konekta_price']['selling_aoa'];
@@ -234,11 +254,81 @@ class DuffelFlightController extends Controller
                 'searchInput' => $validated,
                 'itinerary' => $slices,
                 'airlines' => $airlines,
+                'flexDates' => ($validated['trip_type'] ?? null) === 'multi_city'
+                    ? []
+                    : $this->flexDates($validated, $slices, $cheapest),
             ]);
         } catch (\Throwable $e) {
             Log::warning('Duffel search failed', ['reason' => class_basename($e)]);
+            if ($flexQuote) {
+                return response()->json(['price' => null], 503);
+            }
             return redirect()->route('flight.search')->withInput()->with('error', __('Flight search is temporarily unavailable. Please try again.'));
         }
+    }
+
+    private function flexSearch(string $cacheKey, array $payload): ?array
+    {
+        if (($cached = Cache::get($cacheKey)) !== null) {
+            return $cached;
+        }
+
+        return Cache::lock($cacheKey.'.flex', 40)->block(2, function () use ($cacheKey, $payload) {
+            if (($cached = Cache::get($cacheKey)) !== null) {
+                return $cached;
+            }
+            $limitKey = 'duffel.flex-search';
+            $allowed = Cache::lock($limitKey.'.lock', 5)->block(1, function () use ($limitKey) {
+                if (RateLimiter::tooManyAttempts($limitKey, self::FLEX_SEARCHES_PER_MINUTE)) {
+                    return false;
+                }
+                RateLimiter::hit($limitKey, 60);
+                return true;
+            });
+            if (!$allowed) {
+                return null;
+            }
+
+            return Cache::remember($cacheKey, 300, fn () => $this->client->request(
+                'POST', '/air/offer_requests', ['return_offers' => 'true'], $payload, retry: false
+            ));
+        });
+    }
+
+    private function flexDates(array $search, array $slices, ?float $cheapest): array
+    {
+        $departure = Carbon::parse($slices[0]['departure_date']);
+        $return = isset($slices[1]) ? Carbon::parse($slices[1]['departure_date']) : null;
+        $anchor = isset($search['flex_anchor']) ? Carbon::parse($search['flex_anchor']) : $departure;
+        if (abs($anchor->diffInDays($departure)) > self::FLEX_DAYS) {
+            $anchor = $departure;
+        }
+        unset($search['page']);
+        $search['flex_anchor'] = $anchor->toDateString();
+        $today = now()->toDateString();
+        $expiration = now()->addMinutes(10);
+        $dates = [];
+        for ($day = -self::FLEX_DAYS; $day <= self::FLEX_DAYS; $day++) {
+            $date = $anchor->copy()->addDays($day);
+            $departureDate = $date->toDateString();
+            $shift = (int) $departure->diffInDays($date, false);
+            $returnDate = $return?->copy()->addDays($shift)->toDateString();
+            $query = array_replace($search, ['departure_date' => $departureDate, 'return_date' => $returnDate]);
+            $selected = $shift === 0;
+            $available = $departureDate >= $today;
+            $dates[] = [
+                'departure' => $departureDate,
+                'return' => $returnDate,
+                'selected' => $selected,
+                'past' => !$available,
+                'price' => $selected ? $cheapest : null,
+                'href' => $available ? route('flight.duffel.results', $query) : null,
+                'quote' => $available && !$selected
+                    ? URL::temporarySignedRoute('flight.duffel.results', $expiration, $query + ['flex_quote' => 1])
+                    : null,
+            ];
+        }
+        return $dates;
     }
 
     public function bookForm(Request $request, string $offerId)
