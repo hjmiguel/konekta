@@ -571,7 +571,17 @@
     font-weight: 600;
 }
 
-.kn-checkout-payment-option i { color: var(--kn-booking-accent); font-size: 17px; }
+.kn-checkout-payment-logo {
+    width: 58px;
+    height: 38px;
+    flex: 0 0 58px;
+    border-radius: 6px;
+    object-fit: contain;
+    background: #fff;
+}
+
+.kn-checkout-payment-option span { display: grid; gap: 2px; }
+.kn-checkout-payment-option small { color: var(--kn-booking-muted); font-size: 11px; font-weight: 400; line-height: 1.25; }
 
 .kn-checkout-payment-option:has(input:checked) {
     border-color: var(--kn-booking-accent);
