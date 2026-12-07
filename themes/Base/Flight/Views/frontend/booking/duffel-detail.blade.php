@@ -55,8 +55,23 @@
                                     @php
                                         $carrier = $segment['operating_carrier']['name'] ?? $segment['marketing_carrier']['name'] ?? null;
                                         $flightNumber = ($segment['marketing_carrier']['iata_code'] ?? '').($segment['marketing_carrier_flight_number'] ?? '');
+                                        $logoCarrier = $segment['marketing_carrier'] ?? $segment['operating_carrier'] ?? [];
+                                        $logoCode = strtoupper((string) ($logoCarrier['iata_code'] ?? ''));
+                                        $logoUrl = null;
+                                        if (preg_match('/^[A-Z0-9]{2}$/', $logoCode)) {
+                                            $symbol = (string) ($logoCarrier['logo_symbol_url'] ?? '');
+                                            $logoUrl = str_starts_with($symbol, 'https://assets.duffel.com/img/airlines/')
+                                                ? $symbol
+                                                : "https://assets.duffel.com/img/airlines/for-light-background/full-color-logo/$logoCode.svg";
+                                        }
                                     @endphp
                                     <li>
+                                        <span class="kn-airline-logo" style="display:inline-flex;align-items:center;margin-right:8px;vertical-align:middle">
+                                            @if($logoUrl)
+                                                <img src="{{ $logoUrl }}" alt="{{ $logoCarrier['name'] ?? $logoCode }}" height="28" loading="lazy" referrerpolicy="no-referrer" style="height:28px;width:auto;max-width:90px" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                                            @endif
+                                            <b @if($logoUrl) hidden @endif style="padding:3px 8px;background:#ededed;border:1px solid #8c8c8c;font-size:13px">{{ $logoCode ?: 'VOO' }}</b>
+                                        </span>
                                         <strong>{{ $segment['origin']['iata_code'] ?? '' }} → {{ $segment['destination']['iata_code'] ?? '' }}</strong>
                                         @if(!empty($segment['departing_at']) && !empty($segment['arriving_at']))
                                             <span>{{ display_datetime($segment['departing_at']) }} – {{ display_datetime($segment['arriving_at']) }}</span>

@@ -77,6 +77,8 @@ final class FlightTicketPdf
                     $w *= $scale;
                     $h *= $scale;
                     $page .= sprintf("\nq %.3F 0 0 %.3F %.3F %.3F cm /Logo Do Q\n", $w, $h, (595 - $w) / 2, 842 - 24 - (30 + $h) / 2);
+                } else {
+                    $page .= $this->badge($code, $name);
                 }
                 $page .= $this->text($name ?: 'COMPANHIA DA RESERVA', 227, 63, 8.6, 'B', 145);
                 if ($testMode) {
@@ -126,6 +128,14 @@ final class FlightTicketPdf
         return $this->document($pages, $layout, $logo, $links);
     }
 
+    /** Logo as [width, height, base64 JPEG] (embedded, then Duffel lockup/symbol), or null. */
+    public function logo(string $code): ?array
+    {
+        $code = strtoupper($code);
+        $layout = json_decode(file_get_contents(__DIR__.'/../Resources/flight-ticket-layout.json'), true, 512, JSON_THROW_ON_ERROR);
+        return $layout['logos'][$code] ?? $this->fetchLogo($code);
+    }
+
     private function condition(?array $condition, bool $refund = false): string
     {
         $allowed = $condition['allowed'] ?? null;
@@ -168,24 +178,48 @@ final class FlightTicketPdf
         if (!class_exists(\Imagick::class) || !preg_match('/^[A-Z0-9]{2}$/D', $code)) return null;
         try {
             return Cache::remember('duffel.ticket_logo.'.$code, 86400, function () use ($code) {
-                $response = Http::timeout(3)->withOptions(['allow_redirects' => false])
-                    ->get("https://assets.duffel.com/img/airlines/for-light-background/full-color-lockup/$code.svg");
-                $svg = $response->body();
-                if (!$response->successful() || strlen($svg) > 200000
-                    || !str_contains($svg, '<svg') || preg_match('/<!DOCTYPE|<!ENTITY|<image|<script|<foreignObject|@import|(?:href|src)\s*=\s*["\x27]\s*[^#]/i', $svg)) {
-                    return null;
+                foreach (['full-color-lockup', 'full-color-logo'] as $variant) {
+                    $logo = $this->rasterize("https://assets.duffel.com/img/airlines/for-light-background/$variant/$code.svg");
+                    if ($logo) return $logo;
                 }
-                $image = new \Imagick();
-                $image->setBackgroundColor('white');
-                $image->readImageBlob($svg, 'logo.svg');
-                $image->thumbnailImage(215, 68, true);
-                $image->setImageAlphaChannel(\Imagick::ALPHACHANNEL_REMOVE);
-                $image->setImageFormat('jpeg');
-                return [$image->getImageWidth(), $image->getImageHeight(), base64_encode($image->getImageBlob())];
+                return null;
             });
         } catch (\Throwable $e) {
             return null;
         }
+    }
+
+    private function rasterize(string $url): ?array
+    {
+        try {
+            $response = Http::timeout(5)->withOptions(['allow_redirects' => false])->get($url);
+            $svg = $response->body();
+            if (!$response->successful() || strlen($svg) > 200000
+                || !str_contains($svg, '<svg') || preg_match('/<!DOCTYPE|<!ENTITY|<image|<script|<foreignObject|@import|(?:href|src)\s*=\s*["\x27]\s*[^#]/i', $svg)) {
+                return null;
+            }
+            $image = new \Imagick();
+            $image->setBackgroundColor('white');
+            $image->readImageBlob($svg, 'logo.svg');
+            $image->thumbnailImage(215, 68, true);
+            $image->setImageAlphaChannel(\Imagick::ALPHACHANNEL_REMOVE);
+            $image->setImageFormat('jpeg');
+            return [$image->getImageWidth(), $image->getImageHeight(), base64_encode($image->getImageBlob())];
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** Last-resort logo slot: a vector badge with the airline code, so the ticket header is never empty. */
+    private function badge(string $code, string $name): string
+    {
+        $label = $code !== '' ? $code : strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $name), 0, 3));
+        $label = $label !== '' ? $label : 'VOO';
+        $w = 112;
+        $x = (595 - $w) / 2;
+        $size = 17;
+        $box = sprintf("\nq 0.93 g 0.55 G 0.8 w %.2F 788 %d 30 re B Q\n", $x, $w);
+        return $box.$this->text($label, $x + ($w - strlen($label) * $size * 0.62) / 2, 45, $size, 'B', $w);
     }
 
     private function text(string $value, float $x, float $top, float $size, string $font = 'R', float $width = 520): string

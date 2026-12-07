@@ -24,10 +24,16 @@
     </td></tr>
     <tr><td style="padding:8px 26px 16px">
         <table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="background:#f8f1f6">
-            @if($airline)
-                <tr><td style="padding:13px 14px 0;color:#75163b;font-size:13px">Companhia aérea / Airline</td></tr>
-                <tr><td style="padding:0 14px 6px;font-size:17px;font-weight:bold">{{ $airline }}</td></tr>
-            @endif
+            <tr><td style="padding:13px 14px 0;color:#75163b;font-size:13px">Companhia aérea / Airline</td></tr>
+            <tr><td style="padding:4px 14px 6px;font-size:17px;font-weight:bold">
+                @php $logoSrc = !empty($logo) ? $message->embedData(base64_decode($logo[2]), 'airline-logo.jpg', 'image/jpeg') : null; @endphp
+                @if($logoSrc)
+                    <img src="{{ $logoSrc }}" alt="{{ $airline ?: $carrierCode }}" height="34" style="display:inline-block;vertical-align:middle;border:0;height:34px;width:auto;max-width:160px">
+                @else
+                    <span style="display:inline-block;vertical-align:middle;padding:6px 12px;background:#ededed;border:1px solid #8c8c8c;font-size:16px;font-weight:bold;color:#191728">{{ $carrierCode ?: 'VOO' }}</span>
+                @endif
+                @if($airline)<span style="vertical-align:middle;padding-left:8px">{{ $airline }}</span>@endif
+            </td></tr>
             @if($flightOrder->booking_reference)
                 <tr><td style="padding:13px 14px 0;color:#75163b;font-size:13px">Localizador da companhia / Airline reference</td></tr>
                 <tr><td style="padding:0 14px 6px;font-size:21px;font-weight:bold">{{ $flightOrder->booking_reference }}</td></tr>

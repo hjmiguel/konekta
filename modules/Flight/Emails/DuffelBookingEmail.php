@@ -57,9 +57,13 @@ class DuffelBookingEmail extends Mailable
         $reference = $this->flightOrder->booking_reference;
         $bookingCode = (string) $this->booking->code;
         $subject = ($testMode ? '[TESTE] ' : '').'Konekta | Confirmação de voo / Flight confirmation | '.($reference ?: $bookingCode);
+        $firstCarrier = $this->ticketDetails['carrier'] ?? $slices[0]['segments'][0]['marketing_carrier'] ?? [];
+        $carrierCode = strtoupper((string) ($firstCarrier['iata_code'] ?? ''));
         $email = $this->subject($subject)->view('Flight::emails.duffel_booking', [
             'slices' => $slices,
-            'airline' => $this->ticketDetails['carrier']['name'] ?? null,
+            'carrierCode' => $carrierCode,
+            'logo' => $carrierCode !== '' ? (new FlightTicketPdf())->logo($carrierCode) : null,
+            'airline' => $firstCarrier['name'] ?? null,
             'testMode' => $testMode,
             'hasAttachment' => $this->flightOrder->status === 'issued',
         ]);

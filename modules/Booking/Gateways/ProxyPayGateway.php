@@ -63,7 +63,8 @@ class ProxyPayGateway extends BaseGateway
             Log::error('ProxyPay returned invalid reference identifier',['body'=>$create->body()]);
             throw new RuntimeException(__('ProxyPay returned an invalid payment reference.'));
         }
-        $amount = number_format((float)$booking->pay_now,0,'.','');
+        // ProxyPay v2 expects a decimal amount string, including two decimal places.
+        $amount = number_format((float)$booking->pay_now,2,'.','');
         $payload = ['amount'=>$amount,'end_datetime'=>$expires->format('Y-m-d\TH:i:sP'),'custom_fields'=>['booking_id'=>(string)$booking->id,'booking_code'=>(string)$booking->code,'callback_url'=>$this->getWebhookUrl()]];
         $provision = $this->apiRequest()->asJson()->put($this->apiBase().'/references/'.$reference,$payload);
         if (!$provision->successful()) {
