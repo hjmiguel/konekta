@@ -417,15 +417,17 @@ function get_payment_gateway_obj($payment_gateway)
 
     $gateways = get_payment_gateways();
 
-    if(is_object($gateways[$payment_gateway])){
-        return $gateways[$payment_gateway]; //  support instanceof
+    $gateway = $gateways[$payment_gateway] ?? null;
+
+    if (is_object($gateway)) {
+        return $gateway; // support instanceof
     }
 
-    if (empty($gateways[$payment_gateway]) or !class_exists($gateways[$payment_gateway])) {
+    if (empty($gateway) or !class_exists($gateway)) {
         return false;
     }
 
-    $gatewayObj = new $gateways[$payment_gateway]($payment_gateway);
+    $gatewayObj = new $gateway($payment_gateway);
 
     return $gatewayObj;
 }

@@ -14,7 +14,7 @@
                                 {{__('your booking was submitted successfully!')}}
                             </p>
                             <p class="line2">{{__('Booking details has been sent to:')}} <span>{{$booking->email}}</span></p>
-                            @if($note = $gateway->getOption("payment_note"))
+                            @if($gateway && ($note = $gateway->getOption("payment_note")))
                                 <div class="line2">{!! clean($note) !!}</div>
                             @endif
                         </div>
@@ -24,8 +24,15 @@
                     <ul class="booking-info-detail">
                         <li><span>{{__('Booking Number')}}:</span> {{$booking->id}}</li>
                         <li><span>{{__('Booking Date')}}:</span> {{display_date($booking->created_at)}}</li>
-                        @if(!empty($gateway))
-                        <li><span>{{__('Payment Method')}}:</span> {{$gateway->name}}</li>
+                        @php
+                            $paymentMethodNames = [
+                                'viaja_ja_pague_depois' => __('Viaja Já, Pague Já, Depois'),
+                                'multicaixa_express' => __('Multicaixa Express'),
+                            ];
+                            $paymentMethodName = $gateway->name ?? ($paymentMethodNames[$booking->gateway] ?? null);
+                        @endphp
+                        @if($paymentMethodName)
+                            <li><span>{{__('Payment Method')}}:</span> {{$paymentMethodName}}</li>
                         @endif
                         @if($booking->getMeta('proxypay_reference_id'))
                             <li><strong>{{__('Pay with Multicaixa Express or ATM')}}</strong></li>
