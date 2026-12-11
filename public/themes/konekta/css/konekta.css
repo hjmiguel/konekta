@@ -516,3 +516,156 @@ body.kn-bd .kn-empty{display:none!important}
     .kn-home-flight-text > div { align-items: start; flex-direction: column; gap: 0; }
     .kn-home-flight-action { margin-inline: 9px; }
 }
+
+/* ===== FlySmart travel experience: homepage search, airlines and destinations ===== */
+:root {
+    --kn-fly-navy: #061b3a;
+    --kn-fly-blue: #0b5ed7;
+    --kn-fly-blue-dark: #073b86;
+    --kn-fly-mint: #079982;
+    --kn-fly-ink: #132238;
+    --kn-fly-muted: #62738a;
+    --kn-fly-surface: #f4f8ff;
+    --kn-fly-border: #dbe6f4;
+}
+
+/* Hero: the existing carousel remains, with a calmer, more focused flight-search surface. */
+.page-template-content > .bc-form-search-all {
+    position: relative;
+    min-height: 590px;
+    overflow: hidden;
+    background: linear-gradient(118deg, var(--kn-fly-navy), var(--kn-fly-blue-dark) 52%, var(--kn-fly-blue));
+}
+.page-template-content > .bc-form-search-all::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 88% 14%, rgba(74, 190, 255, .28), transparent 30%), linear-gradient(90deg, rgba(4, 20, 49, .88), rgba(4, 30, 80, .42));
+    z-index: 1;
+}
+.page-template-content > .bc-form-search-all .effect { opacity: .42; }
+.page-template-content > .bc-form-search-all > .container { position: relative; z-index: 2; padding-top: 72px; padding-bottom: 78px; }
+.page-template-content > .bc-form-search-all .text-heading {
+    max-width: 620px;
+    color: #fff !important;
+    font-size: clamp(2.25rem, 5vw, 4.25rem) !important;
+    font-weight: 750 !important;
+    letter-spacing: -.045em;
+    line-height: 1.03;
+}
+.page-template-content > .bc-form-search-all .sub-heading {
+    max-width: 560px;
+    color: rgba(255,255,255,.82) !important;
+    font-size: 1.1rem;
+    line-height: 1.55;
+    margin: 14px 0 30px;
+}
+
+/* Search card: preserve Konekta/Duffel fields and only modernise their presentation. */
+.page-template-content > .bc-form-search-all .g-form-control {
+    max-width: 1180px;
+    padding: 20px !important;
+    border: 1px solid rgba(255,255,255,.38);
+    border-radius: 22px !important;
+    background: rgba(255,255,255,.98) !important;
+    box-shadow: 0 24px 60px rgba(0, 12, 37, .28);
+}
+.page-template-content > .bc-form-search-all .nav-tabs { gap: 8px; border: 0 !important; margin: 0 0 16px !important; }
+.page-template-content > .bc-form-search-all .nav-tabs li a,
+.page-template-content > .bc-form-search-all .nav-tabs .nav-link {
+    border: 1px solid var(--kn-fly-border) !important;
+    border-radius: 999px !important;
+    color: var(--kn-fly-ink) !important;
+    font-weight: 700;
+    padding: 9px 16px !important;
+}
+.page-template-content > .bc-form-search-all .nav-tabs li a.active,
+.page-template-content > .bc-form-search-all .nav-tabs .nav-link.active {
+    background: var(--kn-fly-blue) !important;
+    border-color: var(--kn-fly-blue) !important;
+    color: #fff !important;
+}
+.kn-flight-search .kn-flight-primary {
+    border: 1px solid var(--kn-fly-border);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(9, 46, 95, .06);
+}
+.kn-flight-search .kn-flight-place,
+.kn-flight-search .kn-flight-date,
+.kn-flight-search .kn-flight-travelers > summary {
+    color: var(--kn-fly-ink) !important;
+}
+.kn-flight-search .kn-flight-place label > span,
+.kn-flight-search .kn-flight-date > span,
+.kn-flight-search .kn-flight-travelers summary > span:first-child {
+    color: var(--kn-fly-muted) !important;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.kn-flight-search input,
+.kn-flight-search select { color: var(--kn-fly-ink) !important; font-weight: 650; }
+.kn-flight-search .kn-flight-swap { color: var(--kn-fly-blue) !important; border-color: var(--kn-fly-border) !important; }
+.kn-flight-search .kn-flight-footer { margin-top: 18px; }
+.kn-flight-search .kn-flight-options { color: var(--kn-fly-muted); font-size: 13px; }
+.kn-flight-search .kn-flight-submit,
+.kn-flight-search .btn-primary {
+    min-height: 50px;
+    padding: 0 25px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: var(--kn-fly-blue) !important;
+    box-shadow: 0 8px 18px rgba(11, 94, 215, .25);
+    font-weight: 800;
+}
+.kn-flight-search .kn-flight-submit:hover { background: var(--kn-fly-blue-dark) !important; transform: translateY(-1px); }
+
+/* Partners and destination cards become scannable travel choices. */
+.kn-featured-airlines,
+.kn-home-flights { max-width: 1180px; margin-left: auto; margin-right: auto; }
+.kn-featured-airlines {
+    margin-top: 44px;
+    padding: 28px 32px !important;
+    border: 1px solid var(--kn-fly-border);
+    border-radius: 22px;
+    background: linear-gradient(135deg, #fff, #f5f9ff) !important;
+    box-shadow: 0 8px 30px rgba(9, 46, 95, .06);
+}
+.kn-featured-airlines h2,
+.kn-home-flights h2 { color: var(--kn-fly-ink) !important; font-size: clamp(1.45rem, 2vw, 2rem) !important; font-weight: 750 !important; letter-spacing: -.025em; }
+.kn-featured-airlines li {
+    min-height: 94px;
+    border: 1px solid var(--kn-fly-border) !important;
+    border-radius: 14px !important;
+    background: #fff !important;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.kn-featured-airlines li:hover { transform: translateY(-3px); border-color: #9dc4ff !important; box-shadow: 0 10px 22px rgba(9, 46, 95, .10); }
+.kn-featured-airlines li span { color: var(--kn-fly-ink) !important; font-weight: 700; }
+.kn-home-flights { padding-top: 52px; padding-bottom: 58px; }
+.kn-home-flights > p,
+.kn-home-flights .sub-title { color: var(--kn-fly-muted) !important; }
+.kn-home-flight-card {
+    border: 1px solid var(--kn-fly-border) !important;
+    border-radius: 18px !important;
+    background: #fff !important;
+    box-shadow: 0 6px 20px rgba(9, 46, 95, .07);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.kn-home-flight-card:hover { transform: translateY(-5px); box-shadow: 0 16px 30px rgba(9, 46, 95, .14); }
+.kn-home-flight-text > span,
+.kn-home-flight-text > div > span { color: var(--kn-fly-muted) !important; }
+.kn-home-flight-text h3 { color: var(--kn-fly-ink) !important; font-weight: 750 !important; }
+.kn-home-flight-action { color: var(--kn-fly-blue) !important; font-weight: 800 !important; }
+
+@media (max-width: 767px) {
+    .page-template-content > .bc-form-search-all { min-height: 0; }
+    .page-template-content > .bc-form-search-all > .container { padding: 42px 15px 48px; }
+    .page-template-content > .bc-form-search-all .text-heading { font-size: 2.25rem !important; }
+    .page-template-content > .bc-form-search-all .g-form-control { padding: 13px !important; border-radius: 18px !important; }
+    .kn-featured-airlines { margin-top: 28px; padding: 20px 15px !important; border-radius: 18px; }
+    .kn-home-flights { padding: 36px 15px 42px; }
+}
